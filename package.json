@@ -9,7 +9,8 @@
     "packages/srg-types",
     "packages/srg-grammar",
     "packages/srg-parser",
-    "packages/srg-compiler"
+    "packages/srg-compiler",
+    "packages/srg-runtime"
   ],
   "engines": {
     "node": ">=24.11.1 <25",

@@ -9,14 +9,14 @@ Thank you for your interest in contributing. This document covers how to set up 
 ```
 symbolic-reasoning/
 ├── src/symbolic_reasoning/   # Python runtime library
-├── packages/                 # TypeScript packages (types, grammar, parser, compiler)
+├── packages/                 # TypeScript packages (types, grammar, parser, compiler, runtime)
 ├── examples/                 # Usage examples
 ├── tests/                    # Python test suite
 ├── docs/                     # Documentation
 └── schemas/                  # SRG JSON schemas and type generators
 ```
 
-The TypeScript packages in `packages/` form the `.srg` toolchain and are published separately to npm as `@anteriorai/srg-*`. The Python package in `src/` is published to PyPI as `symbolic-reasoning`.
+The TypeScript packages in `packages/` form the `.srg` toolchain and a browser-first runtime, and are published separately to npm as `@anteriorai/srg-*`. The Python package in `src/` is published to PyPI as `symbolic-reasoning`.
 
 ---
 
