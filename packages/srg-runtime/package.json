@@ -1,0 +1,56 @@
+{
+  "name": "@anteriorai/srg-runtime",
+  "version": "0.7.0",
+  "private": false,
+  "license": "Apache-2.0",
+  "author": "Anterior, Inc.",
+  "description": "SRG runtime - validates, solves and explains Symbolic Reasoning Graphs in the browser and Node.js",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "npm run build && node --test test/*.test.js",
+    "dev": "tsc --watch"
+  },
+  "files": [
+    "dist/**/*",
+    "README.md"
+  ],
+  "keywords": [
+    "srg",
+    "solver",
+    "symbolic-reasoning",
+    "policy",
+    "agents",
+    "browser"
+  ],
+  "dependencies": {
+    "@anteriorai/srg-types": "^0.7.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@anteriorai/srg-compiler": "^0.7.0",
+    "typescript": "5.9.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/anteriorai/symbolic-reasoning.git",
+    "directory": "packages/srg-runtime"
+  },
+  "homepage": "https://github.com/anteriorai/symbolic-reasoning/tree/master/packages/srg-runtime#readme",
+  "bugs": "https://github.com/anteriorai/symbolic-reasoning/issues",
+  "engines": {
+    "node": ">=22"
+  }
+}

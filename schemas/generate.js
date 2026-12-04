@@ -82,3 +82,30 @@ for (const target of TARGETS) {
   fs.mkdirSync(path.dirname(outputPath), { recursive: true });
   fs.writeFileSync(outputPath, target.idPatterns ? types + idPatternConstants(schema) : types, 'utf-8');
 }
+
+// The runtime validates graph data against the schema itself.
+const RUNTIME_SCHEMA_PATH = 'packages/srg-runtime/src/generated/srg-schema.ts';
+console.log(`📘 Generating SRG schema for @anteriorai/srg-runtime at ${RUNTIME_SCHEMA_PATH}`);
+const srgSchema = fs.readFileSync(path.join(REPO_ROOT, 'schemas/srg-schema-v1.json'), 'utf-8');
+fs.mkdirSync(path.dirname(path.join(REPO_ROOT, RUNTIME_SCHEMA_PATH)), { recursive: true });
+// Each definition is its own constant, so code can build on the schema of a single symbol.
+const { definitions } = JSON.parse(srgSchema);
+const srgSchemaRoot = JSON.stringify({ ...JSON.parse(srgSchema), definitions: 'SRG_DEFINITIONS' }, null, 2)
+  .replace('"definitions": "SRG_DEFINITIONS"', '"definitions": SRG_DEFINITIONS');
+fs.writeFileSync(
+  path.join(REPO_ROOT, RUNTIME_SCHEMA_PATH),
+  `/**
+ * GENERATED FILE - DO NOT EDIT MANUALLY
+ *
+ * Generated from schemas/srg-schema-v1.json.
+ * To regenerate, run: npm run generate
+ */
+
+import type { core } from 'zod';
+
+export const SRG_DEFINITIONS = ${JSON.stringify(definitions, null, 2)} satisfies Record<string, core.JSONSchema.JSONSchema>;
+
+export const SRG_SCHEMA = ${srgSchemaRoot} satisfies core.JSONSchema.JSONSchema;
+`,
+  'utf-8',
+);

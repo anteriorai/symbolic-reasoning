@@ -130,6 +130,21 @@ jobs:
       - name: Run compiler tests
         run: cd packages/srg-compiler && npm test
 
+  test-srg-runtime:
+    name: Test srg-runtime
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: package.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Build dependencies
+        run: npm run build
+      - name: Run runtime tests
+        run: cd packages/srg-runtime && npm test
+
   compiler-parity:
     name: Compiler parity
     runs-on: ubuntu-latest
@@ -152,6 +167,8 @@ jobs:
         run: npm run build
       - name: Run differential compiler tests
         run: SRG_PARITY=1 uv run pytest tests/test_compiler_parity.py -v
+      - name: Run differential runtime tests
+        run: SRG_PARITY=1 uv run pytest tests/test_runtime_parity.py -v
 
   lockfile:
     name: Lockfile consistency
@@ -249,6 +266,12 @@ jobs:
             git diff HEAD -- "packages/srg-parser/src/generated"
           fi
 
+          if ! git diff --quiet HEAD -- "packages/srg-runtime/src/generated"; then
+            echo "❌ Generated runtime schema differs from the committed version"
+            CHANGED=true
+            git diff HEAD -- "packages/srg-runtime/src/generated"
+          fi
+
           if [ "$CHANGED" = true ]; then
             echo "changed=true" >> $GITHUB_OUTPUT
           else
@@ -282,7 +305,7 @@ jobs:
           if [ "${{ steps.check-typescript.outputs.changed }}" == "true" ]; then
             echo "::error::TypeScript generated files have been manually modified or schema changed."
             echo "::error::Please regenerate using: npm run generate"
-            echo "::error::This updates packages/srg-types/src/generated/ and packages/srg-parser/src/generated/."
+            echo "::error::This updates the src/generated/ folders of srg-types, srg-parser and srg-runtime."
           fi
           if [ "${{ steps.check-treesitter.outputs.changed }}" == "true" ]; then
             echo "::error::Generated files in packages/srg-grammar/ have been manually modified."
