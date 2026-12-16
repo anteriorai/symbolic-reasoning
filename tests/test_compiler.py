@@ -616,3 +616,36 @@ def test_compile_errors_are_importable_from_the_package(
     with pytest.raises(error) as caught:
         sr.compile_srg_string(source)
     assert caught.value.loc is not None
+
+
+@pytest.mark.parametrize("coverage", list(Coverage))
+def test_boolean_literals_are_never_questions(coverage: Coverage) -> None:
+    graph = compile_srg_file(Path(__file__).parent / "fixtures" / "boolean-literals.srg")
+    start = SRGExecution(srg=sr.load_srg(graph.model_dump_json()))
+    request = sr.next_request(start, coverage)
+    assert request is not None
+    solved = sr.apply_answers(start, {"paid": Answer(is_met=True, reasoning="Given")})
+    (path,) = reasoning_trace(solved).outcome_paths
+    assert (
+        [q.predicate.id for q in request.predicate_requests],
+        sr.next_request(solved, coverage),
+        path.outcome_id,
+        [step.predicate_id for step in path.steps],
+    ) == (["paid"], None, "release", ["paid"])
+
+
+@pytest.mark.parametrize("name", ["true", "false"])
+@pytest.mark.parametrize(
+    "definition", ['predicate {name}: "Q"', "define {name}: not(paid)"]
+)
+def test_declarations_shadow_boolean_literals(name: str, definition: str) -> None:
+    source = f"""
+predicate paid: "Paid?"
+outcome ready: "Ready"
+path p: {name} => ready
+{definition.format(name=name)}
+"""
+    request = sr.next_request(SRGExecution(srg=compile_srg_string(source)))
+    assert request is not None
+    expected = name if definition.startswith("predicate") else "paid"
+    assert [q.predicate.id for q in request.predicate_requests] == [expected]

@@ -203,7 +203,7 @@ module.exports = grammar({
       $.not_expression
     ),
 
-    // Reference to predicate or named aggregator
+    // Resolve true and false as constants only after checking declarations.
     reference: $ => $.identifier,
 
     all_expression: $ => seq(

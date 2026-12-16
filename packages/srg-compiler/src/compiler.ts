@@ -417,6 +417,7 @@ class Compiler {
           return itemId;
         }
 
+        if (expr.id === 'true' || expr.id === 'false') return `@${expr.id}`;
         throw new CompilerError(
           `Reference '${expr.id}' not found (not a predicate or named aggregator)`,
           expr.loc

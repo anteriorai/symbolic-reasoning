@@ -28,7 +28,7 @@ from symbolic_reasoning.gen.py.ast import (
     Path as PathDefinition,
 )
 from symbolic_reasoning.models.srg import SRG, load_srg
-from symbolic_reasoning.validation import is_graph_id
+from symbolic_reasoning.validation import BOOLEAN_VALUES, is_graph_id
 
 from .parser import parse_srg
 
@@ -341,6 +341,9 @@ class _Compiler:
                 return node.id
             named = self.named_aggregators.get(node.id)
             if named is None:
+                constant = f"@{node.id}"
+                if constant in BOOLEAN_VALUES:
+                    return constant
                 raise CompilerError(
                     f"Reference '{node.id}' not found (not a predicate or named aggregator)",
                     node.loc,

@@ -1,0 +1,5 @@
+predicate paid: "Has the order been paid for?"
+define available: any(false, true)
+define ready: all(paid, available, not(false))
+outcome release: "Release the order"
+path dispatch: true => ready => release

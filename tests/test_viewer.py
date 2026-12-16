@@ -15,6 +15,7 @@ from symbolic_reasoning import (
     SRGBuilder,
     SRGExecution,
     compile_srg_file,
+    compile_srg_string,
     is_resolved,
     load_history_file,
     reasoning_trace,
@@ -372,3 +373,10 @@ def test_viewer_writes_a_distinct_output(tmp_path: Path) -> None:
 
     assert result.returncode == 0, result.stderr
     assert (tmp_path / "replay.html").read_text().lower().startswith("<!doctype html>")
+
+
+def test_literal_step_needs_no_recorded_answer() -> None:
+    graph = compile_srg_string('outcome ready: "Ready" path p: false !=> ready')
+    history = ExecutionHistory.from_execution(SRGExecution(srg=graph))
+    (frame,) = _history_data(history)["frames"]
+    assert frame["trace"]["outcome_paths"] == [{"outcome": "ready", "steps": []}]

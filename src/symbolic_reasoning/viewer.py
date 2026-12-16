@@ -19,6 +19,7 @@ from symbolic_reasoning.models import (
 )
 from symbolic_reasoning.recording import ExecutionHistory, load_history_file
 from symbolic_reasoning.solvers.solver import apply_answers
+from symbolic_reasoning.validation import BOOLEAN_VALUES
 
 
 def _history_data(history: ExecutionHistory) -> dict[str, Any]:
@@ -36,6 +37,7 @@ def _history_data(history: ExecutionHistory) -> dict[str, Any]:
             key: evaluate_symbol(execution, key)
             for key in ("Root", *srg.predicates, *srg.aggregators, *srg.outcomes)
         }
+        verdicts.update(BOOLEAN_VALUES)
         reached, taken = {"Root"}, []
         pending = ["Root"]
         while pending:

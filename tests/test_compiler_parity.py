@@ -786,3 +786,16 @@ def test_object_prototype_names_are_rejected_with_the_same_message() -> None:
         "column": error.value.loc.start.column,
         "message": message,
     }
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        (ROOT / "tests/fixtures/boolean-literals.srg").read_text(),
+        'outcome o: "O" path p: false !=> o',
+        'outcome o: "O" path p: all(true, false) => o predicate true: "T" define false: not(true)',
+    ],
+    ids=["fixture", "false-step", "shadowed"],
+)
+def test_boolean_expressions(source: str) -> None:
+    _assert_compilation_parity(source)
