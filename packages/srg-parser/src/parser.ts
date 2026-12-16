@@ -645,6 +645,13 @@ function parseExpression(node: Node): AST.Expression {
       return { type: 'reference', id: idNode.text, loc };
     }
 
+    case 'if_expression': {
+      const [condition, then, otherwise] = actualNode.children.flatMap(
+        child => child?.type === 'expression' ? [parseExpression(child)] : []
+      );
+      return { type: 'if', args: [condition, then, otherwise], loc };
+    }
+
     // Simple aggregators: all(), any(), none()
     case 'all_expression':
     case 'any_expression':

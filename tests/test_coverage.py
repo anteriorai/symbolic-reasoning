@@ -1,6 +1,7 @@
 """Coverage modes: how much of an aggregator a solve answers."""
 
 from collections.abc import Mapping
+from pathlib import Path
 
 import pytest
 
@@ -71,6 +72,67 @@ async def drive(srg: SRG, is_met: bool, coverage: Coverage) -> list[list[str]]:
         )
         request = next_request(execution, coverage)
     return rounds
+
+
+@pytest.mark.parametrize("coverage", list(Coverage))
+@pytest.mark.parametrize(
+    "holds,met,expected",
+    [(False, False, "approved"), (True, False, "denied"), (True, True, "approved")],
+)
+def test_if_asks_the_follow_up_only_when_the_condition_holds(
+    coverage: Coverage, holds: bool, met: bool, expected: str
+) -> None:
+    source = (Path(__file__).parent / "fixtures" / "conditional.srg").read_text()
+    graph = compile_srg_string(source)
+    execution = SRGExecution(srg=SRG.model_validate_json(graph.model_dump_json()))
+    answers = {"condition": holds, "follow_up": met}
+    asked = []
+    while request := next_request(execution, coverage):
+        (question,) = request.predicate_requests
+        key = question.predicate.id
+        asked.append(key)
+        execution = apply_answers(
+            execution, {key: Answer(is_met=answers[key], reasoning="")}
+        )
+
+    assert asked == (list(answers) if holds else ["condition"])
+    assert [o.id for o in outcomes(execution)] == [expected]
+
+
+@pytest.mark.parametrize("coverage", list(Coverage))
+def test_if_excludes_an_inactive_answer_from_context_and_trace(
+    coverage: Coverage,
+) -> None:
+    graph = compile_srg_string(
+        'predicate a: "A?" predicate b: "B?" predicate c: "C?" outcome o: "O" '
+        "path p: if(a, b, if(c, true, false)) => o"
+    )
+    yes = Answer(is_met=True, reasoning="")
+    execution = SRGExecution(srg=graph, answers={"b": yes})
+    request = next_request(execution, coverage)
+    assert request is not None
+    assert [r.predicate.id for r in request.predicate_requests] == ["a"]
+    assert not request.answers
+
+    execution = apply_answers(execution, {"a": Answer(is_met=False, reasoning="")})
+    request = next_request(execution, coverage)
+    assert request is not None
+    assert [r.predicate.id for r in request.predicate_requests] == ["c"]
+    assert list(request.answers) == ["a"]
+
+    execution = apply_answers(execution, {"c": yes})
+    (path,) = reasoning_trace(execution).outcome_paths
+    assert [step.predicate_id for step in path.steps] == ["a", "c"]
+
+
+@pytest.mark.parametrize(
+    "expression", ["any(not(a), all(a, b))", "all(if(a, b, true), b)"]
+)
+async def test_reachable_still_asks_independent_questions(expression: str) -> None:
+    graph = compile_srg_string(
+        f'predicate a: "A?" predicate b: "B?" outcome o: "O" path p: {expression} => o'
+    )
+    assert await drive(graph, False, Coverage.REACHABLE) == [["a"], ["b"]]
 
 
 class TestMinimalIsTheDefault:

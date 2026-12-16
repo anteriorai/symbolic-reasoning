@@ -1,0 +1,7 @@
+predicate condition: "Does the condition hold?"
+predicate follow_up: "Does the follow-up hold?"
+define check: if(condition, follow_up, true)
+outcome approved: "Approved"
+outcome denied: "Denied"
+path approve: check => approved
+path deny: check !=> denied

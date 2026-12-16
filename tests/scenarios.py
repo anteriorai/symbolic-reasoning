@@ -168,6 +168,12 @@ INVALID_ASTS: list[tuple[str, Callable[[SourceFile], None], str, str]] = [
         "step",
     ),
     (
+        "if(a, a, a) => a => o",
+        lambda ast: setattr(first_step(ast).root, "args", [last_path(ast).steps[1]]),
+        "Expected three arguments to 'if'",
+        "step",
+    ),
+    (
         "not(a) => o",
         lambda ast: setattr(first_step(ast).root, "expr", None),
         "'not' needs an expression",

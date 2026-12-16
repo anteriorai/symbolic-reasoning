@@ -1,11 +1,25 @@
+from collections.abc import Sequence
+
 from symbolic_reasoning.gen.py.srg import (
     Aggregator,
     AllStrategy,
     AtLeastStrategy,
     AtMostStrategy,
     ExactlyStrategy,
+    IfStrategy,
     Strategy,
 )
+
+
+def if_branch[T](
+    strategy: IfStrategy, condition: bool | None, arguments: Sequence[T]
+) -> T | bool | None:
+    """Select a literal or the corresponding argument, by ID or by value."""
+    if condition is None:
+        return None
+    if condition:
+        return strategy.then_value if strategy.then_value is not None else arguments[1]
+    return strategy.else_value if strategy.else_value is not None else arguments[-1]
 
 
 def evaluate_strategy(
@@ -30,6 +44,8 @@ def evaluate_strategy(
         TypeError: If strategy type is unknown
     """
     root = strategy.root
+    if isinstance(root, IfStrategy):
+        return if_branch(root, evaluations[0], evaluations)
 
     true_count = evaluations.count(True)
     none_count = evaluations.count(None)
@@ -79,6 +95,8 @@ def get_aggregator_label(aggregator: Aggregator) -> str:
     """
     truth_suffix = "True" if aggregator.truth_value else "False"
     strategy = aggregator.strategy.root
+    if isinstance(strategy, IfStrategy):
+        return "If"
     if isinstance(strategy, AllStrategy):
         return f"All{truth_suffix}"
     elif isinstance(strategy, AtLeastStrategy):

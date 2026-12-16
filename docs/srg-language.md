@@ -79,12 +79,30 @@ all(a, b, c)          # all true
 any(a, b, c)          # at least one true
 none(a, b, c)         # all false
 not(a)                # false
+if(a, b, c)           # use b when a is true, otherwise use c
 atleast(2, a, b, c)   # at least 2 true
 atmost(1, a, b, c)    # at most 1 true
 exactly(2, a, b, c)   # exactly 2 true
 ```
 
 Arguments are predicates, defines or nested expressions, and are asked in order; see [How questions are asked](#how-questions-are-asked).
+
+### Conditional requirements
+
+```srg
+define check: if(condition, follow_up, true)
+```
+
+First decide whether the condition holds. If it does, ask the follow-up question.
+Otherwise the requirement passes without asking it. Even under
+`Coverage.REACHABLE`, only the condition and the selected branch are reached through
+this expression. Another rule can still ask the same question independently.
+
+Either branch can be a predicate, a define, a nested expression or the literal
+`true` or `false`. A declared name takes precedence over the literal.
+The name `if` still works as an identifier outside a function call.
+
+![Questions asked under reachable coverage with and without if](images/conditional-requirement.png)
 
 ## Properties
 

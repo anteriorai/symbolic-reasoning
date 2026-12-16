@@ -489,6 +489,8 @@ def test_location_units(newline: str) -> None:
         "atleast(0, p)",
         "all(p,)",
         "not(p, p)",
+        "if(p, p)",
+        "if(p, p, p, p)",
         "atleast(1٢, p)",
     ],
 )
@@ -565,6 +567,23 @@ def test_medical_necessity_shared_prefix_and_negative_edge_parity() -> None:
         "ok": True,
         "value": parse_srg(source).model_dump(mode="json", exclude_none=True),
     }
+
+
+def test_conditional_fixture_parity() -> None:
+    source = (ROOT / "tests" / "fixtures" / "conditional.srg").read_text()
+    _assert_compilation_parity(source)
+    assert _typescript(source, ast=True) == {
+        "ok": True,
+        "value": parse_srg(source).model_dump(mode="json", exclude_none=True),
+    }
+
+
+@pytest.mark.parametrize("expr", ["all(if, true, false)", "if(if, true, false)"])
+def test_conditional_names_remain_valid_references(expr: str) -> None:
+    _assert_compilation_parity(
+        'predicate if: "If?" predicate true: "True?" predicate false: "False?" '
+        f'outcome o: "O" path p: {expr} => o'
+    )
 
 
 @pytest.mark.parametrize(

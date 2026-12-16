@@ -234,12 +234,26 @@
         },
         {
           "$ref": "#/definitions/ExactlyStrategy"
+        },
+        {
+          "$ref": "#/definitions/IfStrategy"
         }
       ],
       "discriminator": {
         "propertyName": "type"
       },
       "description": "Strategy for aggregating boolean evaluations"
+    },
+    "IfStrategy": {
+      "type": "object",
+      "description": "The first argument is the condition. Each branch without a literal value takes one more argument, in true then false order.",
+      "required": ["type"],
+      "properties": {
+        "type": { "type": "string", "const": "IfStrategy", "default": "IfStrategy" },
+        "then_value": { "type": "boolean" },
+        "else_value": { "type": "boolean" }
+      },
+      "additionalProperties": false
     },
     "AllStrategy": {
       "type": "object",

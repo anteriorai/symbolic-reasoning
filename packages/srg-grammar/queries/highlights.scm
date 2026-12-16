@@ -11,6 +11,7 @@
 ] @keyword
 
 ; Aggregator functions
+(if_expression "if" @function.builtin)
 [
   "all"
   "any"

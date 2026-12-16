@@ -25,6 +25,18 @@ def test_strategy_round_trips(operator: str) -> None:
     assert reloaded.aggregators == graph.aggregators
 
 
+def test_if_branch_order_matters() -> None:
+    assert _compiled("if(a, a, b)") != _compiled("if(a, b, a)")
+
+
+def test_if_rejects_missing_branch_in_compiled_graph() -> None:
+    payload = _compiled("if(a, b, true)").model_dump(mode="json")
+    for aggregator in payload["aggregators"].values():
+        aggregator["argument_ids"].pop()
+    with pytest.raises(ValidationError, match="IfStrategy"):
+        SRG.model_validate(payload)
+
+
 @pytest.mark.parametrize(
     "strategy", [{}, {"count": 1}, {"type": "Unknown", "count": 1}]
 )

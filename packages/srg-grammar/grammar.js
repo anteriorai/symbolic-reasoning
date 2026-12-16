@@ -194,6 +194,7 @@ module.exports = grammar({
 
     expression: $ => choice(
       $.reference,
+      $.if_expression,
       $.all_expression,
       $.any_expression,
       $.none_expression,
@@ -205,6 +206,8 @@ module.exports = grammar({
 
     // Reference to predicate or named aggregator
     reference: $ => $.identifier,
+
+    if_expression: $ => seq('if', '(', $.expression, ',', $.expression, ',', $.expression, ')'),
 
     all_expression: $ => seq(
       'all',
@@ -266,7 +269,8 @@ module.exports = grammar({
       repeat(seq(',', $.expression))
     ),
 
-    identifier: $ => /[A-Za-z_][A-Za-z0-9_]*/,
+    // Bare `if` remains a valid identifier.
+    identifier: $ => choice('if', /[A-Za-z_][A-Za-z0-9_]*/),
 
     number: $ => choice(
       /\d+\.\d+/,  // float (must come first for precedence)

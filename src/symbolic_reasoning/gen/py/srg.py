@@ -109,6 +109,20 @@ class Outcome(BaseModel):
     )
 
 
+class IfStrategy(BaseModel):
+    """
+    The first argument is the condition. Each branch without a literal value takes one more argument, in true then false order.
+    """
+
+    model_config = ConfigDict(
+        extra='forbid',
+        frozen=True,
+    )
+    type: Literal['IfStrategy'] = 'IfStrategy'
+    then_value: bool | None = None
+    else_value: bool | None = None
+
+
 class AllStrategy(BaseModel):
     """
     All arguments must evaluate to true
@@ -226,12 +240,16 @@ class CitationRegion(BaseModel):
 
 
 class Strategy(
-    RootModel[AllStrategy | AtLeastStrategy | AtMostStrategy | ExactlyStrategy]
+    RootModel[
+        AllStrategy | AtLeastStrategy | AtMostStrategy | ExactlyStrategy | IfStrategy
+    ]
 ):
     model_config = ConfigDict(
         frozen=True,
     )
-    root: AllStrategy | AtLeastStrategy | AtMostStrategy | ExactlyStrategy = Field(
+    root: (
+        AllStrategy | AtLeastStrategy | AtMostStrategy | ExactlyStrategy | IfStrategy
+    ) = Field(
         ...,
         description='Strategy for aggregating boolean evaluations',
         discriminator='type',

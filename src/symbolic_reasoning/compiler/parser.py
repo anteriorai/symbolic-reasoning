@@ -18,6 +18,7 @@ from symbolic_reasoning.gen.py.ast import (
     Definition,
     ExactlyExpression,
     Expression,
+    IfExpression,
     Location,
     NoneExpression,
     NotExpression,
@@ -432,7 +433,7 @@ class _Parser:
                     type="reference", id=identifier.text, loc=identifier.loc
                 )
             )
-        if identifier.text not in _OPERATORS:
+        if identifier.text != "if" and identifier.text not in _OPERATORS:
             raise SRGSyntaxError(
                 f"Unknown expression {identifier.text!r}", identifier.loc
             )
@@ -483,6 +484,10 @@ class _Parser:
         arguments = self._expressions()
         end = self._expect("RPAREN", "Expected ')' after aggregator arguments")
         location = Location(start=identifier.loc.start, end=end.loc.end)
+        if identifier.text == "if":
+            if len(arguments) != 3:
+                raise SRGSyntaxError("Expected three arguments to 'if'", location)
+            return Expression(root=IfExpression(type="if", args=arguments, loc=location))
         if identifier.text == "all":
             return Expression(
                 root=AllExpression(type="all", args=arguments, loc=location)

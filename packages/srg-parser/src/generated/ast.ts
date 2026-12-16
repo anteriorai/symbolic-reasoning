@@ -27,7 +27,8 @@ export type Expression =
   | AtLeastExpression
   | AtMostExpression
   | ExactlyExpression
-  | NotExpression;
+  | NotExpression
+  | IfExpression;
 
 /**
  * Root AST node representing a parsed SRG file
@@ -303,6 +304,21 @@ export interface ExactlyExpression {
 export interface NotExpression {
   type: 'not';
   expr: Expression;
+  loc: Location;
+}
+/**
+ * if(condition, when_true, when_false) expression
+ *
+ * This interface was referenced by `SourceFile`'s JSON-Schema
+ * via the `definition` "IfExpression".
+ */
+export interface IfExpression {
+  type: 'if';
+  /**
+   * @minItems 3
+   * @maxItems 3
+   */
+  args: [Expression, Expression, Expression];
   loc: Location;
 }
 /**

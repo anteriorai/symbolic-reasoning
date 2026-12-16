@@ -646,7 +646,8 @@ class TestPredicateWalk:
         root_agg_id = srg.add_aggregator(AllStrategy(), True, [parent_a, parent_b])
 
         assert parent_a != parent_b
-        assert [p.id for p in _predicates_under(srg.build(), root_agg_id)] == [
+        execution = SRGExecution(srg=srg.build())
+        assert [p.id for p in _predicates_under(execution, root_agg_id)] == [
             left_id,
             right_id,
             only_a_id,
@@ -662,7 +663,8 @@ class TestPredicateWalk:
             top_id = srg.add_aggregator(AllStrategy(), True, [top_id, top_id])
 
         assert len(srg.aggregators) == 18
-        assert [p.id for p in _predicates_under(srg.build(), top_id)] == [leaf_id]
+        execution = SRGExecution(srg=srg.build())
+        assert [p.id for p in _predicates_under(execution, top_id)] == [leaf_id]
 
 
 class TestAnsweredPredicates:
