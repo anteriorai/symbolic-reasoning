@@ -186,6 +186,23 @@ Apply it to the application date.
       assert.equal(agg.expression.type, 'none');
     });
 
+    it('parses nested choices with references and literal branches', async () => {
+      const ast = await parse('define d: if(if, true_flag, if(b, false, true))');
+      const expr = ast.definitions[0].expression;
+      assert.equal(expr.type, 'if');
+      assert.equal(expr.condition.id, 'if');
+      assert.equal(expr.then_branch.id, 'true_flag');
+      assert.equal(expr.else_branch.type, 'if');
+      assert.equal(expr.else_branch.then_branch, false);
+      assert.equal(expr.else_branch.else_branch, true);
+    });
+
+    it('requires exactly three arguments to if', async () => {
+      for (const expr of ['if(a, b)', 'if(a, b, c, d)']) {
+        await assert.rejects(parse(`define d: ${expr}`), SyntaxError);
+      }
+    });
+
     it('should parse aggregator with not()', async () => {
       const source = `
         predicate p1: "P1"

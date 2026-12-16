@@ -185,6 +185,10 @@ path decision: a => o
         "any(a, b)",
         "none(a, b)",
         "not(a)",
+        "if(a, false, b)",
+        "if(a, b, true)",
+        "if(a, true, false)",
+        "if(if(a, b, true), not(a), if(b, false, a))",
         "atleast(1, a, b)",
         "atleast(3, a, b)",
         "atmost(0, a, b)",
@@ -489,6 +493,11 @@ def test_location_units(newline: str) -> None:
         "atleast(0, p)",
         "all(p,)",
         "not(p, p)",
+        "if(p, p)",
+        "if(p, true, false, p)",
+        "if(p, p,)",
+        "if(p, , false)",
+        "if(p, 1, true)",
         "atleast(1٢, p)",
     ],
 )
@@ -558,6 +567,23 @@ def test_missing_symbols(source: str) -> None:
     assert _typescript(source)["ok"] is False
 
 
+@pytest.mark.parametrize(
+    "source",
+    [
+        'predicate if: "C" outcome o: "OK" path p: if => o',
+        'predicate c: "C" define if: not(c) outcome o: "OK" path p: if => o',
+        'predicate c: "C" outcome if: "OK" path p: c => if',
+        'predicate if: "C" predicate true: "Q" outcome o: "OK" path p: if(if, true, all(true)) => o',
+        (ROOT / "tests/fixtures/conditional-requirements.srg").read_text(),
+    ],
+    ids=["predicate", "define", "outcome", "literal", "fixture"],
+)
+def test_conditional_ast_and_graph(source: str) -> None:
+    _assert_compilation_parity(source)
+    ast = parse_srg(source).model_dump(mode="json", exclude_none=True)
+    assert _typescript(source, ast=True) == {"ok": True, "value": ast}
+
+
 def test_medical_necessity_shared_prefix_and_negative_edge_parity() -> None:
     source = (ROOT / "tests" / "fixtures" / "medical-necessity-branches.srg").read_text()
     _assert_compilation_parity(source)
@@ -572,6 +598,7 @@ def test_medical_necessity_shared_prefix_and_negative_edge_parity() -> None:
     [
         "path one: a => b => x\npath two: a !=> b => y",
         "path one: a => x\npath two: a !=> x",
+        "path one: if(a, b, true) => x\npath two: if(a, b, false) => y",
         "path one: all(a, b) => x\npath two: root => all(a, b) !=> y",
         "path one: a => a !=> b => x\npath two: b !=> a => y",
     ],
@@ -597,6 +624,7 @@ def test_malformed_arrow_rejection_parity(arrow: str) -> None:
 
 OPERATOR_KEYWORDS = ["all", "any", "none", "not", "atleast", "atmost", "exactly"]
 CONTEXTUAL_KEYWORDS = [
+    "if",
     "predicate",
     "outcome",
     "define",

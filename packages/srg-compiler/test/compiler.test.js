@@ -142,6 +142,24 @@ path p: none(p1) => o1
       assert.strictEqual(agg.truth_value, false);
     });
 
+    it('shares an identical choice but preserves different fallbacks and operand order', async () => {
+      const graph = await compileSource(`
+predicate if: "Ready?"
+predicate item: "Available?"
+outcome true: "Complete"
+path a: if(if, item, true) => true
+path b: if(if, item, true) !=> true
+path c: if(if, item, false) => true
+path d: if(item, if, true) => true
+`);
+      const choices = Object.values(graph.aggregators);
+      assert.deepStrictEqual(choices.map(a => [a.argument_ids, a.strategy]), [
+        [['if', 'item'], { type: 'IfStrategy', else_value: true }],
+        [['if', 'item'], { type: 'IfStrategy', else_value: false }],
+        [['item', 'if'], { type: 'IfStrategy', else_value: true }],
+      ]);
+    });
+
     it('should create aggregators for not() expressions', async () => {
       const source = `
 predicate p1: "condition 1"
@@ -1449,6 +1467,7 @@ describe('Invalid AST input', () => {
     ['atleast(1, a) => o', ast => { path(ast).steps[0].count = 1e21; }, "'atleast' needs a whole-number count from 1 to 9007199254740991", 'step'],
     ['atleast(1, a) => o', ast => { delete path(ast).steps[0].count; }, "'atleast' needs a whole-number count from 1 to 9007199254740991", 'step'],
     ['all(a) => o', ast => { delete path(ast).steps[0].args; }, 'Aggregators require at least one argument', 'step'],
+    ['if(a, true, false) => o', ast => { delete path(ast).steps[0].else_branch; }, 'Expected an expression node in if', 'step'],
     ['not(a) => o', ast => { delete path(ast).steps[0].expr; }, "'not' needs an expression", 'step'],
     ['atmost(1, a) => o', ast => { path(ast).steps[0].count = -1; }, "'atmost' needs a whole-number count from 0 to 9007199254740991", 'step'],
     ['exactly(1, a) => o', ast => { path(ast).steps[0].count = 1.5; }, "'exactly' needs a whole-number count from 0 to 9007199254740991", 'step'],
