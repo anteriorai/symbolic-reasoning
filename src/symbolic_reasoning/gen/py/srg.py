@@ -166,6 +166,26 @@ class ExactlyStrategy(BaseModel):
     )
 
 
+class IfStrategy(BaseModel):
+    """
+    Evaluate the condition first, then only the selected branch
+    """
+
+    model_config = ConfigDict(
+        extra='forbid',
+        frozen=True,
+    )
+    type: Literal['IfStrategy'] = 'IfStrategy'
+    then_value: bool | None = Field(
+        default=None,
+        description='Constant result when the condition is true; omit when the then branch is an argument',
+    )
+    else_value: bool | None = Field(
+        default=None,
+        description='Constant result when the condition is false; omit when the else branch is an argument',
+    )
+
+
 class Node(BaseModel):
     """
     A node in the graph that references a symbol (predicate, aggregator, or outcome)
@@ -226,12 +246,16 @@ class CitationRegion(BaseModel):
 
 
 class Strategy(
-    RootModel[AllStrategy | AtLeastStrategy | AtMostStrategy | ExactlyStrategy]
+    RootModel[
+        AllStrategy | AtLeastStrategy | AtMostStrategy | ExactlyStrategy | IfStrategy
+    ]
 ):
     model_config = ConfigDict(
         frozen=True,
     )
-    root: AllStrategy | AtLeastStrategy | AtMostStrategy | ExactlyStrategy = Field(
+    root: (
+        AllStrategy | AtLeastStrategy | AtMostStrategy | ExactlyStrategy | IfStrategy
+    ) = Field(
         ...,
         description='Strategy for aggregating boolean evaluations',
         discriminator='type',

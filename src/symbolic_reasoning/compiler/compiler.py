@@ -15,6 +15,7 @@ from symbolic_reasoning.gen.py.ast import (
     CitationDefinition,
     ExactlyExpression,
     Expression,
+    IfExpression,
     Location,
     NoneExpression,
     NotExpression,
@@ -53,6 +54,14 @@ def _check_aggregator(expression: Expression) -> None:
     if isinstance(node, NotExpression):
         if node.expr is None:
             raise CompilerError("'not' needs an expression", node.loc)
+        return
+    if isinstance(node, IfExpression):
+        if node.condition is None:
+            raise CompilerError("'if' needs a condition expression", node.loc)
+        if node.then_branch is None:
+            raise CompilerError("'if' needs a then branch", node.loc)
+        if node.else_branch is None:
+            raise CompilerError("'if' needs an else branch", node.loc)
         return
     if not node.args:
         raise CompilerError("Aggregators require at least one argument", node.loc)
@@ -298,6 +307,17 @@ class _Compiler:
             return (node.type, node.id)
         if isinstance(node, NotExpression):
             return (node.type, _Compiler._expression_key(node.expr))
+        if isinstance(node, IfExpression):
+            return (
+                node.type,
+                _Compiler._expression_key(node.condition),
+                node.then_branch
+                if isinstance(node.then_branch, bool)
+                else _Compiler._expression_key(node.then_branch),
+                node.else_branch
+                if isinstance(node.else_branch, bool)
+                else _Compiler._expression_key(node.else_branch),
+            )
         return (
             node.type,
             getattr(node, "count", None),
@@ -384,6 +404,18 @@ class _Compiler:
             arguments = [node.expr]
             strategy: dict[str, Any] = {"type": "AllStrategy"}
             truth_value = False
+        elif isinstance(node, IfExpression):
+            arguments = [node.condition]
+            strategy = {"type": "IfStrategy"}
+            if isinstance(node.then_branch, bool):
+                strategy["then_value"] = node.then_branch
+            else:
+                arguments.append(node.then_branch)
+            if isinstance(node.else_branch, bool):
+                strategy["else_value"] = node.else_branch
+            else:
+                arguments.append(node.else_branch)
+            truth_value = True
         else:
             arguments = node.args
             truth_value = not isinstance(node, NoneExpression)

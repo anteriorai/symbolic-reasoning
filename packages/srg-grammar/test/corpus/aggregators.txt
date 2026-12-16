@@ -80,6 +80,60 @@ define check: not(is_adult)
           (reference (identifier)))))))
 
 ==================
+If expression with expression branches
+==================
+
+define choice: if(condition, when_true, when_false)
+
+---
+
+(source_file
+  (aggregator_definition
+    id: (identifier)
+    expression: (expression
+      (if_expression
+        condition: (expression
+          (reference (identifier)))
+        then: (expression
+          (reference (identifier)))
+        else: (expression
+          (reference (identifier)))))))
+
+==================
+If expression with boolean branches
+==================
+
+define guarded: if(condition, follow_up, true)
+define nested: if(a, true, if(b, false, c))
+
+---
+
+(source_file
+  (aggregator_definition
+    id: (identifier)
+    expression: (expression
+      (if_expression
+        condition: (expression
+          (reference (identifier)))
+        then: (expression
+          (reference (identifier)))
+        else: (boolean))))
+  (aggregator_definition
+    id: (identifier)
+    expression: (expression
+      (if_expression
+        condition: (expression
+          (reference (identifier)))
+        then: (boolean)
+        else: (expression
+          (if_expression
+            condition: (expression
+              (reference (identifier)))
+            then: (boolean)
+            else: (expression
+              (reference (identifier)))))))))
+
+==================
 Named aggregator referencing another named aggregator
 ==================
 

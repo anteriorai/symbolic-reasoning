@@ -199,6 +199,42 @@ Apply it to the application date.
       assert.equal(agg.expression.expr.id, 'p1');
     });
 
+    it('should parse aggregator with if() and expression or boolean branches', async () => {
+      const source = `
+        predicate p1: "P1"
+        predicate p2: "P2"
+        predicate p3: "P3"
+        predicate true_flag: "True flag"
+        define branch: if(p1, p2, p3)
+        define guarded: if(p1, p2, true)
+        define negated_guard: if(p1, false, true_flag)
+        define nested: if(p1, all(p2, p3), if(p2, true, false))
+      `;
+      const ast = await parse(source);
+
+      const branch = ast.definitions[4].expression;
+      assert.equal(branch.type, 'if');
+      assert.equal(branch.condition.id, 'p1');
+      assert.equal(branch.then_branch.id, 'p2');
+      assert.equal(branch.else_branch.id, 'p3');
+
+      const guarded = ast.definitions[5].expression;
+      assert.equal(guarded.type, 'if');
+      assert.equal(guarded.then_branch.id, 'p2');
+      assert.equal(guarded.else_branch, true);
+
+      const negatedGuard = ast.definitions[6].expression;
+      assert.equal(negatedGuard.then_branch, false);
+      assert.equal(negatedGuard.else_branch.type, 'reference');
+      assert.equal(negatedGuard.else_branch.id, 'true_flag');
+
+      const nested = ast.definitions[7].expression;
+      assert.equal(nested.then_branch.type, 'all');
+      assert.equal(nested.else_branch.type, 'if');
+      assert.equal(nested.else_branch.then_branch, true);
+      assert.equal(nested.else_branch.else_branch, false);
+    });
+
     it('should parse aggregator with atleast()', async () => {
       const source = `
         predicate p1: "P1"
@@ -746,6 +782,21 @@ predicate p: "Question"
 define invalid: not(p, p)
 `;
       await assert.rejects(parse(source), SyntaxError);
+    });
+
+    it('should reject malformed if expressions', async () => {
+      for (const expr of [
+        'if()',
+        'if(p)',
+        'if(p, p)',
+        'if(p, p, p, p)',
+        'if(p, p, true,)',
+      ]) {
+        await assert.rejects(
+          parse(`predicate p: "Question"\ndefine invalid: ${expr}\n`),
+          SyntaxError
+        );
+      }
     });
 
     it('should reject negative metadata numbers instead of discarding the sign', async () => {

@@ -1,0 +1,24 @@
+# Conditional requirements inside aggregators: independent criteria stay
+# together while dependent follow-up questions run only when applicable.
+predicate first_check: "Does the first check hold?"
+predicate second_check: "Does the second check hold?"
+predicate first_trigger: "Does the first trigger hold?"
+predicate second_trigger: "Does the second trigger hold?"
+predicate follow_up: "Does the follow-up hold?"
+predicate selector: "Does the selector hold?"
+predicate when_selected: "Does the check for the selected case hold?"
+predicate when_not_selected: "Does the check for the other case hold?"
+
+define independent_checks: all(first_check, second_check)
+define condition: any(first_trigger, second_trigger)
+define guarded_follow_up: if(condition, follow_up, true)
+  label: "Guarded Follow-Up"
+define selected_check: if(selector, when_selected, when_not_selected)
+  label: "Selected Check"
+define all_checks: all(independent_checks, guarded_follow_up, selected_check)
+
+outcome approved: "Approved"
+outcome denied: "Denied"
+
+path approve: all_checks => approved
+path deny: not(all_checks) => denied

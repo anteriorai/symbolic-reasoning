@@ -46,4 +46,5 @@ export type {
   AtMostExpression,
   ExactlyExpression,
   NotExpression,
+  IfExpression,
 } from './ast.js';

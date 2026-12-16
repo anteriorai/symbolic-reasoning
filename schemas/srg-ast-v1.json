@@ -297,6 +297,50 @@
       },
       "additionalProperties": false
     },
+    "IfExpression": {
+      "type": "object",
+      "description": "if(condition, then_branch, else_branch) expression",
+      "required": [
+        "type",
+        "condition",
+        "then_branch",
+        "else_branch",
+        "loc"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "if"
+        },
+        "condition": {
+          "$ref": "#/definitions/Expression"
+        },
+        "then_branch": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/Expression"
+            }
+          ]
+        },
+        "else_branch": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/definitions/Expression"
+            }
+          ]
+        },
+        "loc": {
+          "$ref": "#/definitions/Location"
+        }
+      },
+      "additionalProperties": false
+    },
     "Expression": {
       "oneOf": [
         {
@@ -322,6 +366,9 @@
         },
         {
           "$ref": "#/definitions/NotExpression"
+        },
+        {
+          "$ref": "#/definitions/IfExpression"
         }
       ],
       "description": "Expression types in SRG language"

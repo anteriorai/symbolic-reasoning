@@ -12,6 +12,7 @@ export const AST_KEYS: Record<string, readonly string[]> = {
   atmost: ['type', 'count', 'args', 'loc'],
   exactly: ['type', 'count', 'args', 'loc'],
   not: ['type', 'expr', 'loc'],
+  if: ['type', 'condition', 'then_branch', 'else_branch', 'loc'],
   predicate_definition: ['type', 'id', 'question', 'context', 'label', 'doc', 'citation_refs', 'properties', 'loc'],
   outcome_definition: ['type', 'id', 'description', 'label', 'doc', 'citation_refs', 'properties', 'loc'],
   aggregator_definition: ['type', 'id', 'expression', 'label', 'doc', 'citation_refs', 'properties', 'loc'],
@@ -30,7 +31,7 @@ export const NESTED_KEYS: Record<string, readonly string[]> = {
   source_file: ['type', 'definitions'],
 };
 
-const EXPRESSION_TYPES = new Set(['reference', 'all', 'any', 'none', 'atleast', 'atmost', 'exactly', 'not']);
+const EXPRESSION_TYPES = new Set(['reference', 'all', 'any', 'none', 'atleast', 'atmost', 'exactly', 'not', 'if']);
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
@@ -86,8 +87,13 @@ function checkShape(node: unknown, expression: boolean, parentLoc: AST.Location,
     // Not an array: left to the checks that already report it at this node.
     if (Array.isArray(children)) for (const child of children) checkShape(child, true, loc, type);
   }
-  for (const field of ['expr', 'expression']) {
+  for (const field of ['expr', 'expression', 'condition']) {
     if (node[field] !== undefined) checkShape(node[field], true, loc, type);
+  }
+  for (const field of ['then_branch', 'else_branch']) {
+    if (node[field] !== undefined && typeof node[field] !== 'boolean') {
+      checkShape(node[field], true, loc, type);
+    }
   }
 }
 
@@ -98,6 +104,12 @@ function checkAggregator(expr: AST.Expression): void {
   if (expr.type === 'reference') return;
   if (expr.type === 'not') {
     if (!expr.expr) throw new CompilerError("'not' needs an expression", expr.loc);
+    return;
+  }
+  if (expr.type === 'if') {
+    if (!expr.condition) throw new CompilerError("'if' needs a condition expression", expr.loc);
+    if (expr.then_branch === undefined) throw new CompilerError("'if' needs a then branch", expr.loc);
+    if (expr.else_branch === undefined) throw new CompilerError("'if' needs an else branch", expr.loc);
     return;
   }
   if (!Array.isArray(expr.args) || expr.args.length === 0) {
@@ -506,6 +518,35 @@ class Compiler {
         });
       }
 
+      case 'if': {
+        const argumentIds: string[] = [
+          this.compileExpressionToItemId({ expr: expr.condition, srg }),
+        ];
+        const strategy: SRG.IfStrategy = { type: 'IfStrategy' };
+        if (typeof expr.then_branch === 'boolean') {
+          strategy.then_value = expr.then_branch;
+        } else {
+          argumentIds.push(this.compileExpressionToItemId({ expr: expr.then_branch, srg }));
+        }
+        if (typeof expr.else_branch === 'boolean') {
+          strategy.else_value = expr.else_branch;
+        } else {
+          argumentIds.push(this.compileExpressionToItemId({ expr: expr.else_branch, srg }));
+        }
+
+        return this.createAggregator({
+          srg,
+          strategy,
+          truthValue: true,
+          argumentIds,
+          name,
+          label,
+          doc,
+          citation_ids,
+          properties
+        });
+      }
+
       default:
         throw new Error(`Unknown expression type: ${(expr as any).type}`);
     }
@@ -521,6 +562,14 @@ class Compiler {
     // Serialize only the complete key to avoid repeatedly escaping child strings.
     if (expr.type === 'reference') return [expr.type, expr.id];
     if (expr.type === 'not') return [expr.type, this.expressionKey(expr.expr)];
+    if (expr.type === 'if') {
+      return [
+        expr.type,
+        this.expressionKey(expr.condition),
+        typeof expr.then_branch === 'boolean' ? expr.then_branch : this.expressionKey(expr.then_branch),
+        typeof expr.else_branch === 'boolean' ? expr.else_branch : this.expressionKey(expr.else_branch),
+      ];
+    }
     return [expr.type, 'count' in expr ? expr.count : null,
       expr.args.map(arg => this.expressionKey(arg))];
   }

@@ -21,6 +21,7 @@ from symbolic_reasoning.gen.py.srg import (
     AtMostStrategy,
     Edge,
     ExactlyStrategy,
+    IfStrategy,
     Node,
     Outcome,
     Predicate,
@@ -30,8 +31,15 @@ from symbolic_reasoning.validation import (
     ROOT_ID,
     SRGValidationError,
     is_graph_id,
+    validate_if_aggregator,
     validate_srg,
 )
+
+
+def _comparable_arguments(aggregator: Aggregator) -> tuple[str, ...]:
+    if isinstance(aggregator.strategy.root, IfStrategy):
+        return tuple(aggregator.argument_ids)
+    return tuple(sorted(aggregator.argument_ids))
 
 
 class SRG(SRGSchema):
@@ -105,7 +113,7 @@ class SRG(SRGSchema):
                 agg.name != other_agg.name
                 or str(agg.strategy) != str(other_agg.strategy)
                 or agg.truth_value != other_agg.truth_value
-                or sorted(agg.argument_ids) != sorted(other_agg.argument_ids)
+                or _comparable_arguments(agg) != _comparable_arguments(other_agg)
             ):
                 return False
 
@@ -153,7 +161,7 @@ class SRG(SRGSchema):
                     agg.name,
                     str(agg.strategy),
                     agg.truth_value,
-                    tuple(sorted(agg.argument_ids)),
+                    _comparable_arguments(agg),
                 )
                 for agg_id, agg in self.aggregators.items()
             )
@@ -332,7 +340,11 @@ class SRGBuilder(SRGSchema):
 
     def add_aggregator(
         self,
-        strategy: AllStrategy | AtLeastStrategy | AtMostStrategy | ExactlyStrategy,
+        strategy: AllStrategy
+        | AtLeastStrategy
+        | AtMostStrategy
+        | ExactlyStrategy
+        | IfStrategy,
         truth_value: bool,
         argument_ids: list[str],
         name: str = "",
@@ -369,6 +381,7 @@ class SRGBuilder(SRGSchema):
             ValueError: If an argument is an outcome or Root, or an aggregator
                 with this exact ID already exists but with different parameters
         """
+        validate_if_aggregator(aggregator)
         for argument_id in aggregator.argument_ids:
             if argument_id == ROOT_ID or argument_id in self.outcomes:
                 raise ValueError(

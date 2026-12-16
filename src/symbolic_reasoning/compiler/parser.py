@@ -18,6 +18,7 @@ from symbolic_reasoning.gen.py.ast import (
     Definition,
     ExactlyExpression,
     Expression,
+    IfExpression,
     Location,
     NoneExpression,
     NotExpression,
@@ -32,7 +33,9 @@ from symbolic_reasoning.gen.py.ast import (
 )
 
 # Tree-sitter lexes these as keywords, so they can never be references.
-_OPERATORS = frozenset({"all", "any", "none", "atleast", "atmost", "exactly", "not"})
+_OPERATORS = frozenset(
+    {"all", "any", "none", "atleast", "atmost", "exactly", "not", "if"}
+)
 
 # JavaScript String.trim(), used by the TypeScript parser for triple quotes.
 _STRING_TRIM_CHARACTERS = (
@@ -447,6 +450,22 @@ class _Parser:
                     loc=Location(start=identifier.loc.start, end=end.loc.end),
                 )
             )
+        if identifier.text == "if":
+            condition = self._expression()
+            self._expect("COMMA", "Expected ',' after if condition")
+            then_branch = self._if_branch()
+            self._expect("COMMA", "Expected ',' after if then branch")
+            else_branch = self._if_branch()
+            end = self._expect("RPAREN", "Expected ')' after if expression")
+            return Expression(
+                root=IfExpression(
+                    type="if",
+                    condition=condition,
+                    then_branch=then_branch,
+                    else_branch=else_branch,
+                    loc=Location(start=identifier.loc.start, end=end.loc.end),
+                )
+            )
         if identifier.text in {"atleast", "atmost", "exactly"}:
             count = self._expect("NUMBER", "Expected integer count")
             if "." in count.text:
@@ -494,6 +513,11 @@ class _Parser:
         return Expression(
             root=NoneExpression(type="none", args=arguments, loc=location)
         )
+
+    def _if_branch(self) -> bool | Expression:
+        if self._at("IDENT") and self._peek().text in {"true", "false"}:
+            return self._advance().text == "true"
+        return self._expression()
 
     def _expressions(self) -> list[Expression]:
         if self._at("RPAREN"):

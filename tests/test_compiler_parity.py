@@ -191,6 +191,13 @@ path decision: a => o
         "exactly(0, a, b)",
         "exactly(2, a, b)",
         "all(any(a, not(b)), exactly(1, a, b))",
+        "if(a, b, a)",
+        "if(a, b, true)",
+        "if(a, b, false)",
+        "if(a, true, b)",
+        "if(a, false, b)",
+        "if(a, true, false)",
+        "if(any(a, b), all(a, b), if(b, false, true))",
     ],
 )
 def test_expressions(expression: str) -> None:
@@ -490,6 +497,12 @@ def test_location_units(newline: str) -> None:
         "all(p,)",
         "not(p, p)",
         "atleast(1٢, p)",
+        "if()",
+        "if(p)",
+        "if(p, p)",
+        "if(p, p, p, p)",
+        "if(p, p, true,)",
+        "if(p, true(p), false)",
     ],
 )
 def test_invalid_expressions(expression: str) -> None:
@@ -567,6 +580,15 @@ def test_medical_necessity_shared_prefix_and_negative_edge_parity() -> None:
     }
 
 
+def test_conditional_requirements_fixture_parity() -> None:
+    source = (ROOT / "tests" / "fixtures" / "conditional-requirements.srg").read_text()
+    _assert_compilation_parity(source)
+    assert _typescript(source, ast=True) == {
+        "ok": True,
+        "value": parse_srg(source).model_dump(mode="json", exclude_none=True),
+    }
+
+
 @pytest.mark.parametrize(
     "paths",
     [
@@ -595,7 +617,7 @@ def test_malformed_arrow_rejection_parity(arrow: str) -> None:
     assert _typescript(source)["ok"] is False
 
 
-OPERATOR_KEYWORDS = ["all", "any", "none", "not", "atleast", "atmost", "exactly"]
+OPERATOR_KEYWORDS = ["all", "any", "none", "not", "atleast", "atmost", "exactly", "if"]
 CONTEXTUAL_KEYWORDS = [
     "predicate",
     "outcome",

@@ -209,6 +209,63 @@ path p: exactly(1, p1, p2) => o1
       assert.strictEqual(agg.truth_value, true);
     });
 
+    it('should create aggregators for if() expressions with symbol and constant branches', async () => {
+      const source = `
+predicate c: "condition"
+predicate t: "then"
+predicate e: "else"
+outcome o1: "Result"
+define both: if(c, t, e)
+define else_const: if(c, t, true)
+define then_const: if(c, false, e)
+define both_const: if(c, true, false)
+path p1: both => o1
+path p2: else_const => o1
+path p3: then_const => o1
+path p4: both_const => o1
+`;
+      const srg = compile(await parse(source));
+      const byName = Object.fromEntries(
+        Object.values(srg.aggregators).map(agg => [agg.name, agg])
+      );
+
+      assert.deepStrictEqual(byName.both.strategy, { type: 'IfStrategy' });
+      assert.strictEqual(byName.both.truth_value, true);
+      assert.deepStrictEqual(byName.both.argument_ids, ['c', 't', 'e']);
+
+      assert.deepStrictEqual(byName.else_const.strategy, { type: 'IfStrategy', else_value: true });
+      assert.deepStrictEqual(byName.else_const.argument_ids, ['c', 't']);
+
+      assert.deepStrictEqual(byName.then_const.strategy, { type: 'IfStrategy', then_value: false });
+      assert.deepStrictEqual(byName.then_const.argument_ids, ['c', 'e']);
+
+      assert.deepStrictEqual(byName.both_const.strategy, {
+        type: 'IfStrategy',
+        then_value: true,
+        else_value: false,
+      });
+      assert.deepStrictEqual(byName.both_const.argument_ids, ['c']);
+    });
+
+    it('should distinguish if() expressions by branch order and constant values when sharing prefixes', async () => {
+      const source = `
+predicate a: "A"
+predicate b: "B"
+outcome x: "X"
+outcome y: "Y"
+path p1: if(a, b, true) => x
+path p2: if(a, b, true) !=> y
+path p3: if(a, b, false) => x
+path p4: if(b, a, true) => x
+`;
+      const srg = compile(await parse(source));
+      assert.strictEqual(Object.keys(srg.aggregators).length, 3);
+      assert.strictEqual(
+        Object.values(srg.edges).filter(edge => edge.source === 'Root').length,
+        3
+      );
+    });
+
     it('should generate aggregator IDs starting with A', async () => {
       const source = `
 predicate p1: "Test"
@@ -1450,6 +1507,10 @@ describe('Invalid AST input', () => {
     ['atleast(1, a) => o', ast => { delete path(ast).steps[0].count; }, "'atleast' needs a whole-number count from 1 to 9007199254740991", 'step'],
     ['all(a) => o', ast => { delete path(ast).steps[0].args; }, 'Aggregators require at least one argument', 'step'],
     ['not(a) => o', ast => { delete path(ast).steps[0].expr; }, "'not' needs an expression", 'step'],
+    ['if(a, a, true) => o', ast => { delete path(ast).steps[0].condition; }, "'if' needs a condition expression", 'step'],
+    ['if(a, a, true) => o', ast => { delete path(ast).steps[0].then_branch; }, "'if' needs a then branch", 'step'],
+    ['if(a, a, true) => o', ast => { delete path(ast).steps[0].else_branch; }, "'if' needs an else branch", 'step'],
+    ['if(a, a, true) => o', ast => { path(ast).steps[0].then_branch = 42; }, 'Expected an expression node in if', 'step'],
     ['atmost(1, a) => o', ast => { path(ast).steps[0].count = -1; }, "'atmost' needs a whole-number count from 0 to 9007199254740991", 'step'],
     ['exactly(1, a) => o', ast => { path(ast).steps[0].count = 1.5; }, "'exactly' needs a whole-number count from 0 to 9007199254740991", 'step'],
   ]) {

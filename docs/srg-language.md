@@ -82,9 +82,10 @@ not(a)                # false
 atleast(2, a, b, c)   # at least 2 true
 atmost(1, a, b, c)    # at most 1 true
 exactly(2, a, b, c)   # exactly 2 true
+if(a, b, c)           # evaluate a, then b if true or c if false
 ```
 
-Arguments are predicates, defines or nested expressions, and are asked in order; see [How questions are asked](#how-questions-are-asked).
+Arguments are predicates, defines or nested expressions, and are asked in order; see [How questions are asked](#how-questions-are-asked). The second and third arguments of `if` may also be `true` or `false`, for example `if(condition, follow_up, true)`.
 
 ## Properties
 
@@ -118,7 +119,7 @@ Arrays and objects are allowed in `metadata` and citations, and trailing commas 
 
 - Start with a letter or `_`, then letters, digits or `_`.
 - Predicates, outcomes and defines share one namespace; citations have their own.
-- Reserved: `root`, the graph IDs `Root`, `A<digits>`, `SN<digits>` and `SN_<digits>`, and the operators `all`, `any`, `none`, `not`, `atleast`, `atmost`, `exactly`.
+- Reserved: `root`, the graph IDs `Root`, `A<digits>`, `SN<digits>` and `SN_<digits>`, and the operators `all`, `any`, `none`, `not`, `atleast`, `atmost`, `exactly`, `if`.
 - Declaration and property keywords (`predicate`, `label`, `metadata` and so on) are valid identifiers.
 
 ## How questions are asked
@@ -132,6 +133,7 @@ Within an expression, the remaining arguments are not asked once its result is k
 - `all(...)`: once any condition is false.
 - `any(...)` and `none(...)`: once any condition is true.
 - `atleast(N, ...)`, `atmost(N, ...)` and `exactly(N, ...)`: once the count is determined.
+- `if(condition, then, else)`: evaluates `condition` first, then only the selected branch. The untaken branch is never asked, even under `Coverage.REACHABLE`.
 
 This avoids unnecessary, expensive or sensitive questions, but you cannot assume every question in an expression will be asked. To answer every requirement, for example to list all the reasons behind a denial, solve with `Coverage.REACHABLE`, which answers every predicate on the branches the graph reaches.
 

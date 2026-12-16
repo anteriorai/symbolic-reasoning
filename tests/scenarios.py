@@ -174,6 +174,24 @@ INVALID_ASTS: list[tuple[str, Callable[[SourceFile], None], str, str]] = [
         "step",
     ),
     (
+        "if(a, a, true) => o",
+        lambda ast: setattr(first_step(ast).root, "condition", None),
+        "'if' needs a condition expression",
+        "step",
+    ),
+    (
+        "if(a, a, true) => o",
+        lambda ast: setattr(first_step(ast).root, "then_branch", None),
+        "'if' needs a then branch",
+        "step",
+    ),
+    (
+        "if(a, a, true) => o",
+        lambda ast: setattr(first_step(ast).root, "else_branch", None),
+        "'if' needs an else branch",
+        "step",
+    ),
+    (
         "atleast(1, a) => o",
         lambda ast: setattr(first_step(ast).root, "count", 0),
         "'atleast' needs a whole-number count from 1 to 9007199254740991",

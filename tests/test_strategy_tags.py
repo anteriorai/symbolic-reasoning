@@ -15,7 +15,17 @@ def _compiled(operator: str) -> SRG:
 
 
 @pytest.mark.parametrize(
-    "operator", ["all(a, b)", "atleast(1, a, b)", "atmost(1, a, b)", "exactly(1, a, b)"]
+    "operator",
+    [
+        "all(a, b)",
+        "atleast(1, a, b)",
+        "atmost(1, a, b)",
+        "exactly(1, a, b)",
+        "if(a, b, a)",
+        "if(a, b, true)",
+        "if(a, false, b)",
+        "if(a, true, false)",
+    ],
 )
 def test_strategy_round_trips(operator: str) -> None:
     graph = _compiled(operator)

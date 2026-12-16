@@ -17,13 +17,14 @@ from pydantic import (
 from symbolic_reasoning.errors import ExecutionNotResolvedError
 from symbolic_reasoning.gen.py.srg import (
     Aggregator,
+    IfStrategy,
     Node,
     Outcome,
     Predicate,
     Root,
 )
 
-from .aggregator_logic import evaluate_strategy
+from .aggregator_logic import evaluate_strategy, if_branches
 from .srg import ROOT_ID, SRG
 
 
@@ -219,14 +220,30 @@ def _evaluate_symbol(
         answer = execution.answers.get(symbol.id)
         verdict = answer.is_met if answer is not None else None
     elif isinstance(symbol, Aggregator):
-        evaluations = [
-            _evaluate_symbol(execution, arg, verdicts) for arg in symbol.argument_ids
-        ]
-        effective: list[bool | None] = [
-            (e if symbol.truth_value else not e) if e is not None else None
-            for e in evaluations
-        ]
-        verdict = evaluate_strategy(symbol.strategy, effective)
+        if isinstance(symbol.strategy.root, IfStrategy):
+            cond_id, then_branch, else_branch = if_branches(
+                symbol.strategy.root, symbol.argument_ids
+            )
+            cond_verdict = _evaluate_symbol(execution, cond_id, verdicts)
+            if cond_verdict is None:
+                verdict = None
+            else:
+                branch = then_branch if cond_verdict else else_branch
+                verdict = (
+                    branch
+                    if isinstance(branch, bool)
+                    else _evaluate_symbol(execution, branch, verdicts)
+                )
+        else:
+            evaluations = [
+                _evaluate_symbol(execution, arg, verdicts)
+                for arg in symbol.argument_ids
+            ]
+            effective: list[bool | None] = [
+                (e if symbol.truth_value else not e) if e is not None else None
+                for e in evaluations
+            ]
+            verdict = evaluate_strategy(symbol.strategy, effective)
     elif isinstance(symbol, Outcome):
         # Terminal: no edge condition matches None, so a walk stops here.
         verdict = None
@@ -352,6 +369,16 @@ def _next_needed_predicates(
         stop_at_verdict = coverage == Coverage.MINIMAL
         if stop_at_verdict and evaluate_symbol(execution, item.id) is not None:
             return []
+        if isinstance(item.strategy.root, IfStrategy):
+            cond_id, then_branch, else_branch = if_branches(
+                item.strategy.root, item.argument_ids
+            )
+            if outstanding := _next_needed_predicates(execution, cond_id, coverage):
+                return outstanding
+            branch = then_branch if evaluate_symbol(execution, cond_id) else else_branch
+            if isinstance(branch, bool):
+                return []
+            return _next_needed_predicates(execution, branch, coverage)
         # The first argument with anything left. An argument needing nothing
         # returns nothing, so a settled subtree is skipped without a second
         # verdict check - and under REACHABLE it is entered rather than
@@ -476,17 +503,43 @@ def _all_distinct_paths(
 
 def _answered_predicates(execution: SRGExecution, item_id: str) -> list[Predicate]:
     """
-    Every answered predicate in this item's subtree, in argument order.
+    Every answered predicate reachable under this item, in argument order.
 
     Reports what was answered, not what mattered - which predicates to answer
-    is the solver's concern. Carrying no strategy or count logic, it cannot
-    drift from :func:`evaluate_strategy`. Unanswered predicates are absent.
+    is the solver's concern. Untaken branches of ``IfStrategy`` are excluded
+    just like untaken graph edges. Unanswered predicates are absent.
     """
-    return [
-        predicate
-        for predicate in _predicates_under(execution.srg, item_id)
-        if predicate.id in execution.answers
-    ]
+    predicates: list[Predicate] = []
+    seen: set[str] = set()
+    verdicts: dict[str, bool | None] = {}
+
+    def collect(current_id: str) -> None:
+        if current_id in seen:
+            return
+        seen.add(current_id)
+        item = _item(execution.srg, current_id)
+        if isinstance(item, Predicate):
+            if item.id in execution.answers:
+                predicates.append(item)
+        elif isinstance(item, Aggregator):
+            if isinstance(item.strategy.root, IfStrategy):
+                cond_id, then_branch, else_branch = if_branches(
+                    item.strategy.root, item.argument_ids
+                )
+                collect(cond_id)
+                cond_verdict = _evaluate_symbol(execution, cond_id, verdicts)
+                if cond_verdict is not None:
+                    branch = then_branch if cond_verdict else else_branch
+                    if not isinstance(branch, bool):
+                        collect(branch)
+            else:
+                for argument_id in item.argument_ids:
+                    collect(argument_id)
+        elif isinstance(item, Node):
+            collect(item.item_id)
+
+    collect(item_id)
+    return predicates
 
 
 def _extend_path(

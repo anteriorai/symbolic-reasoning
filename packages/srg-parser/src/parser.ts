@@ -698,6 +698,33 @@ function parseExpression(node: Node): AST.Expression {
       return { type: 'not', expr, loc };
     }
 
+    // Conditional expression: if(condition, then, else)
+    case 'if_expression': {
+      const conditionNode = actualNode.childForFieldName('condition');
+      const thenNode = actualNode.childForFieldName('then');
+      const elseNode = actualNode.childForFieldName('else');
+      if (!conditionNode) {
+        throw new StructuralError('if expression missing condition', loc);
+      }
+      if (!thenNode) {
+        throw new StructuralError('if expression missing then branch', loc);
+      }
+      if (!elseNode) {
+        throw new StructuralError('if expression missing else branch', loc);
+      }
+      const parseBranch = (branchNode: Node): boolean | AST.Expression =>
+        branchNode.type === 'boolean'
+          ? branchNode.text === 'true'
+          : parseExpression(branchNode);
+      return {
+        type: 'if',
+        condition: parseExpression(conditionNode),
+        then_branch: parseBranch(thenNode),
+        else_branch: parseBranch(elseNode),
+        loc,
+      };
+    }
+
     default:
       throw new StructuralError(
         `Unknown expression type: ${actualNode.type}`,

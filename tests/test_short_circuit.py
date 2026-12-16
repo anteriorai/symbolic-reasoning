@@ -5,6 +5,7 @@ from symbolic_reasoning.models import (
     AtLeastStrategy,
     AtMostStrategy,
     ExactlyStrategy,
+    IfStrategy,
     Strategy,
 )
 from symbolic_reasoning.models.aggregator_logic import evaluate_strategy
@@ -142,6 +143,64 @@ class TestEvaluateStrategyPartial:
             )
             is False
         )
+
+    # -- IfStrategy --
+
+    def test_if_undetermined_while_condition_is_none(self) -> None:
+        assert evaluate_strategy(Strategy(root=IfStrategy()), [None, True, True]) is None
+        assert (
+            evaluate_strategy(Strategy(root=IfStrategy(else_value=True)), [None, True])
+            is None
+        )
+
+    def test_if_evaluates_only_selected_branch(self) -> None:
+        assert evaluate_strategy(Strategy(root=IfStrategy()), [True, True, None]) is True
+        assert (
+            evaluate_strategy(Strategy(root=IfStrategy()), [True, False, None]) is False
+        )
+        assert evaluate_strategy(Strategy(root=IfStrategy()), [True, None, True]) is None
+        assert (
+            evaluate_strategy(Strategy(root=IfStrategy()), [False, None, True]) is True
+        )
+        assert (
+            evaluate_strategy(Strategy(root=IfStrategy()), [False, True, None]) is None
+        )
+
+    def test_if_with_constant_branches(self) -> None:
+        assert (
+            evaluate_strategy(Strategy(root=IfStrategy(else_value=True)), [False, None])
+            is True
+        )
+        assert (
+            evaluate_strategy(Strategy(root=IfStrategy(else_value=True)), [True, None])
+            is None
+        )
+        assert (
+            evaluate_strategy(Strategy(root=IfStrategy(else_value=True)), [True, False])
+            is False
+        )
+        assert (
+            evaluate_strategy(Strategy(root=IfStrategy(then_value=True)), [True, None])
+            is True
+        )
+        assert (
+            evaluate_strategy(Strategy(root=IfStrategy(then_value=True)), [False, False])
+            is False
+        )
+        assert (
+            evaluate_strategy(
+                Strategy(root=IfStrategy(then_value=False, else_value=True)), [False]
+            )
+            is True
+        )
+
+    def test_if_rejects_wrong_evaluation_count(self) -> None:
+        with pytest.raises(ValueError, match="expects 3 evaluation"):
+            evaluate_strategy(Strategy(root=IfStrategy()), [True, False])
+        with pytest.raises(ValueError, match="expects 2 evaluation"):
+            evaluate_strategy(
+                Strategy(root=IfStrategy(else_value=True)), [True, False, True]
+            )
 
 
 if __name__ == "__main__":

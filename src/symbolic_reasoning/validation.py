@@ -3,7 +3,7 @@
 import re
 from graphlib import CycleError, TopologicalSorter
 
-from symbolic_reasoning.gen.py.srg import SRG, Aggregator, Node
+from symbolic_reasoning.gen.py.srg import SRG, Aggregator, IfStrategy, Node
 
 ROOT_ID = "Root"
 _GRAPH_ID_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
@@ -98,9 +98,27 @@ def _validate_symbol_ids(srg: SRG) -> set[str]:
     return set(owners)
 
 
+def validate_if_aggregator(aggregator: Aggregator) -> None:
+    """Validate structural invariants specific to ``IfStrategy``."""
+    strategy = aggregator.strategy.root
+    if not isinstance(strategy, IfStrategy):
+        return
+    if not aggregator.truth_value:
+        raise SRGValidationError(
+            f"Aggregator {aggregator.id!r} uses IfStrategy, which requires truth_value=True"
+        )
+    expected = 1 + (strategy.then_value is None) + (strategy.else_value is None)
+    if len(aggregator.argument_ids) != expected:
+        raise SRGValidationError(
+            f"Aggregator {aggregator.id!r} with IfStrategy expects {expected} "
+            f"argument(s), got {len(aggregator.argument_ids)}"
+        )
+
+
 def _validate_aggregators(srg: SRG, symbols: set[str]) -> None:
     dependencies = {}
     for aggregator_id, aggregator in srg.aggregators.items():
+        validate_if_aggregator(aggregator)
         for argument_id in aggregator.argument_ids:
             if argument_id not in symbols:
                 raise SRGValidationError(

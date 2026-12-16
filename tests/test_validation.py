@@ -16,7 +16,7 @@ from symbolic_reasoning import (
     compile_srg_file,
     load_srg,
 )
-from symbolic_reasoning.models import AllStrategy
+from symbolic_reasoning.models import AllStrategy, IfStrategy
 from symbolic_reasoning.validation import validate_srg
 
 
@@ -273,3 +273,50 @@ def test_graph_cycles_rejected(connected: bool, cycle_length: int) -> None:
     assert len(cycle) == cycle_length + 1
     edges = {(edge.source, edge.target) for edge in graph.edges.values()}
     assert all(pair in edges for pair in pairwise(cycle))
+
+
+def test_if_strategy_rejects_false_truth_value(graph_with_symbols: SRG) -> None:
+    payload = graph_with_symbols.model_dump(mode="json")
+    payload["aggregators"]["A1"]["strategy"] = {
+        "type": "IfStrategy",
+        "then_value": True,
+        "else_value": False,
+    }
+    payload["aggregators"]["A1"]["truth_value"] = False
+
+    assert_rejected(
+        payload,
+        "Aggregator 'A1' uses IfStrategy, which requires truth_value=True",
+    )
+
+    draft = SRGBuilder()
+    p = draft.add_predicate("Condition")
+    with pytest.raises(SRGValidationError, match="requires truth_value=True"):
+        draft.add_aggregator(
+            IfStrategy(then_value=True, else_value=False), False, [p]
+        )
+
+
+@pytest.mark.parametrize(
+    ("strategy", "arg_count", "expected"),
+    [
+        ({"type": "IfStrategy"}, 2, 3),
+        ({"type": "IfStrategy", "else_value": True}, 1, 2),
+        ({"type": "IfStrategy", "else_value": True}, 3, 2),
+        ({"type": "IfStrategy", "then_value": False}, 1, 2),
+        ({"type": "IfStrategy", "then_value": True, "else_value": False}, 2, 1),
+    ],
+)
+def test_if_strategy_rejects_wrong_argument_count(
+    strategy: dict[str, Any], arg_count: int, expected: int
+) -> None:
+    draft = SRGBuilder()
+    preds = [draft.add_predicate(f"P{i}") for i in range(3)]
+    agg = draft.add_aggregator(AllStrategy(), True, preds[:arg_count])
+    payload = draft.build().model_dump(mode="json")
+    payload["aggregators"][agg]["strategy"] = strategy
+
+    assert_rejected(
+        payload,
+        f"Aggregator {agg!r} with IfStrategy expects {expected} argument(s), got {arg_count}",
+    )
