@@ -1,12 +1,14 @@
 """Coverage modes: how much of an aggregator a solve answers."""
 
 from collections.abc import Mapping
+from pathlib import Path
 
 import pytest
 
 from symbolic_reasoning import (
     SRGBuilder,
     apply_answers,
+    compile_srg_file,
     compile_srg_string,
     is_resolved,
     outcomes,
@@ -351,3 +353,114 @@ async def test_asolve_rejects_an_unknown_coverage_before_asking() -> None:
     with pytest.raises(ValueError, match="Coverage"):
         await asolve(_two_branch_srg(), oracle, coverage="everything")  # ty: ignore[invalid-argument-type]
     assert asked == []
+
+
+@pytest.mark.parametrize("coverage", list(Coverage))
+def test_overrides_control_only_their_own_aggregator(coverage: Coverage) -> None:
+    graph = compile_srg_file(
+        Path(__file__).parent / "fixtures" / "aggregator-coverage.srg"
+    )
+    execution = SRGExecution(srg=SRG.model_validate_json(graph.model_dump_json()))
+    while request := next_request(execution, coverage):
+        (question,) = request.predicate_requests
+        key = question.predicate.id
+        answer = Answer(is_met=key == "fragile", reasoning="Given")
+        execution = apply_answers(execution, {key: answer})
+    (path,) = reasoning_trace(execution).outcome_paths
+    assert (list(execution.answers), path.outcome_id) == (
+        ["fragile", "paid", "stocked"],
+        "hold",
+    )
+
+
+def test_explicit_reachable_collects_after_the_decision() -> None:
+    graph = compile_srg_string("""
+predicate paid: "Paid?"
+predicate stocked: "In stock?"
+define ready: all(paid, stocked) coverage: reachable
+outcome hold: "Hold"
+path p: ready !=> hold
+""")
+    execution = SRGExecution(
+        srg=graph, answers={"paid": Answer(is_met=False, reasoning="Given")}
+    )
+    request = next_request(execution)
+    assert request is not None
+    assert (
+        is_resolved(execution),
+        [o.id for o in outcomes(execution)],
+        [p.predicate.id for p in request.predicate_requests],
+    ) == (True, ["hold"], ["stocked"])
+
+
+def test_unset_coverage_preserves_existing_json() -> None:
+    source = 'predicate paid: "Paid?" outcome o: "Ready" path p: all(paid) => o'
+    graph = compile_srg_string(source)
+    assert "coverage" not in graph.model_dump_json()
+
+
+@pytest.mark.parametrize(
+    "expression",
+    [
+        "all(all(paid, stocked) coverage: reachable, packed)",
+        "all(if(all(paid, stocked) coverage: reachable, packed, false), true)",
+    ],
+)
+def test_minimal_parent_finishes_a_reached_reachable_child(expression: str) -> None:
+    graph = compile_srg_string(f"""
+predicate paid: "Paid?"
+predicate stocked: "Stocked?"
+predicate packed: "Packed?"
+outcome hold: "Hold"
+path p: {expression} !=> hold
+""")
+    execution = SRGExecution(
+        srg=graph, answers={"paid": Answer(is_met=False, reasoning="Given")}
+    )
+    request = next_request(execution)
+    assert request is not None
+    assert [q.predicate.id for q in request.predicate_requests] == ["stocked"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("expression", "asked"),
+    [
+        ("all(all(paid, stocked), packed) coverage: reachable", ["paid", "packed"]),
+        ("all(false, all(paid, stocked) coverage: reachable)", []),
+        ("if(false, all(paid, stocked) coverage: reachable, packed)", ["packed"]),
+    ],
+)
+async def test_overrides_are_local_to_reached_expressions(
+    expression: str, asked: list[str]
+) -> None:
+    graph = compile_srg_string(f"""
+predicate paid: "Paid?"
+predicate stocked: "Stocked?"
+predicate packed: "Packed?"
+outcome hold: "Hold"
+path p: {expression} !=> hold
+""")
+    assert await drive(graph, False, Coverage.MINIMAL) == [[key] for key in asked]
+
+
+@pytest.mark.asyncio
+async def test_different_coverage_keeps_both_path_prefixes() -> None:
+    graph = compile_srg_string("""
+predicate paid: "Paid?"
+predicate stocked: "Stocked?"
+outcome hold: "Hold"
+path quick: all(paid, stocked) coverage: minimal !=> hold
+path full: all(paid, stocked) coverage: reachable !=> hold
+""")
+    restored = SRG.model_validate_json(graph.model_dump_json())
+    assert await drive(restored, False, Coverage.MINIMAL) == [["paid"], ["stocked"]]
+
+
+def test_conditional_cannot_override_coverage_in_graph_json() -> None:
+    graph = compile_srg_string('outcome o: "O" path p: if(true, true, false) => o')
+    data = graph.model_dump()
+    (choice,) = data["aggregators"].values()
+    choice["coverage"] = "reachable"
+    with pytest.raises(ValueError, match="cannot override coverage"):
+        SRG.model_validate(data)

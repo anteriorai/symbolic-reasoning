@@ -498,6 +498,11 @@ def test_location_units(newline: str) -> None:
         "if(p, p,)",
         "if(p, , false)",
         "if(p, 1, true)",
+        "if(p, true, false) coverage: minimal",
+        "not(p) coverage: reachable",
+        "p coverage: reachable",
+        "all(p) coverage: unknown",
+        "any(p) coverage: minimal coverage: reachable",
         "atleast(1٢, p)",
     ],
 )
@@ -828,3 +833,34 @@ def test_object_prototype_names_are_rejected_with_the_same_message() -> None:
 )
 def test_boolean_expressions(source: str) -> None:
     _assert_compilation_parity(source)
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        (ROOT / "tests/fixtures/aggregator-coverage.srg").read_text(),
+        'outcome o: "O" path p: if(any(true, false) coverage: minimal, true, false) => o',
+        'predicate coverage: "Q" predicate minimal: "M" outcome reachable: "O" path p: all(coverage, minimal) => reachable',
+        'outcome o: "O" path p: none(atleast(1, true) coverage: minimal, '
+        "atmost(1, false) coverage: reachable, exactly(0, false) coverage: minimal) "
+        "coverage: reachable => o",
+    ],
+    ids=["named", "nested", "identifiers", "counts"],
+)
+def test_aggregator_coverage(source: str) -> None:
+    _assert_compilation_parity(source)
+    ast = parse_srg(source).model_dump(mode="json", exclude_none=True)
+    assert _typescript(source, ast=True) == {"ok": True, "value": ast}
+
+
+@pytest.mark.parametrize(
+    ("expression", "coverage"),
+    [("all(true)", "always"), ("if(true, true, false)", "reachable")],
+)
+def test_invalid_coverage_in_ast(expression: str, coverage: str) -> None:
+    source = f'outcome o: "O" path p: {expression} => o'
+    ast = parse_srg(source).model_dump(mode="json", exclude_none=True)
+    ast["definitions"][1]["steps"][0]["coverage"] = coverage
+    with pytest.raises(ValueError):
+        compile_srg_ast(SourceFile.model_validate(ast))
+    assert _typescript("", compile_ast=ast)["ok"] is False

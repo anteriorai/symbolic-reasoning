@@ -13,6 +13,7 @@ from __future__ import annotations
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, RootModel
+from symbolic_reasoning.gen.base import OptionalCoverageModel
 
 
 class Position(BaseModel):
@@ -202,7 +203,7 @@ class SourceFile(BaseModel):
     )
 
 
-class AllExpression(BaseModel):
+class AllExpression(OptionalCoverageModel):
     """
     all(arg1, arg2, ...) expression
     """
@@ -211,11 +212,12 @@ class AllExpression(BaseModel):
         extra='forbid',
     )
     type: Literal['all']
+    coverage: Literal['minimal', 'reachable'] | None = None
     args: list[Expression]
     loc: Location
 
 
-class AnyExpression(BaseModel):
+class AnyExpression(OptionalCoverageModel):
     """
     any(arg1, arg2, ...) expression
     """
@@ -224,11 +226,12 @@ class AnyExpression(BaseModel):
         extra='forbid',
     )
     type: Literal['any']
+    coverage: Literal['minimal', 'reachable'] | None = None
     args: list[Expression]
     loc: Location
 
 
-class NoneExpression(BaseModel):
+class NoneExpression(OptionalCoverageModel):
     """
     none(arg1, arg2, ...) expression
     """
@@ -237,11 +240,12 @@ class NoneExpression(BaseModel):
         extra='forbid',
     )
     type: Literal['none']
+    coverage: Literal['minimal', 'reachable'] | None = None
     args: list[Expression]
     loc: Location
 
 
-class AtLeastExpression(BaseModel):
+class AtLeastExpression(OptionalCoverageModel):
     """
     atleast(count, arg1, arg2, ...) expression
     """
@@ -253,11 +257,12 @@ class AtLeastExpression(BaseModel):
     count: int = Field(
         ..., description='Minimum number of arguments that must be true', ge=1
     )
+    coverage: Literal['minimal', 'reachable'] | None = None
     args: list[Expression]
     loc: Location
 
 
-class AtMostExpression(BaseModel):
+class AtMostExpression(OptionalCoverageModel):
     """
     atmost(count, arg1, arg2, ...) expression
     """
@@ -269,11 +274,12 @@ class AtMostExpression(BaseModel):
     count: int = Field(
         ..., description='Maximum number of arguments that can be true', ge=0
     )
+    coverage: Literal['minimal', 'reachable'] | None = None
     args: list[Expression]
     loc: Location
 
 
-class ExactlyExpression(BaseModel):
+class ExactlyExpression(OptionalCoverageModel):
     """
     exactly(count, arg1, arg2, ...) expression
     """
@@ -285,6 +291,7 @@ class ExactlyExpression(BaseModel):
     count: int = Field(
         ..., description='Exact number of arguments that must be true', ge=0
     )
+    coverage: Literal['minimal', 'reachable'] | None = None
     args: list[Expression]
     loc: Location
 

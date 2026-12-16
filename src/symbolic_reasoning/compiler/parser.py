@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from typing import Any, ClassVar
+from typing import Any, ClassVar, Literal
 
 from symbolic_reasoning.gen.py.ast import (
     AggregatorDefinition,
@@ -465,21 +465,28 @@ class _Parser:
                     loc=Location(start=identifier.loc.start, end=end.loc.end),
                 )
             )
+        count = None
         if identifier.text in {"atleast", "atmost", "exactly"}:
             count = self._expect("NUMBER", "Expected integer count")
             if "." in count.text:
                 raise SRGSyntaxError("Aggregator count must be an integer", count.loc)
             self._expect("COMMA", "Expected ',' after aggregator count")
-            arguments = self._expressions()
-            end = self._expect("RPAREN", "Expected ')' after aggregator arguments")
-            location = Location(start=identifier.loc.start, end=end.loc.end)
+        arguments = self._expressions()
+        self._expect("RPAREN", "Expected ')' after aggregator arguments")
+        coverage = self._coverage()
+        location = Location(start=identifier.loc.start, end=self._previous().loc.end)
+        if count is not None:
             count_value = int(count.text)
             if identifier.text == "atleast":
                 if count_value < 1:
                     raise StructuralError("atleast count must be at least 1", count.loc)
                 return Expression(
                     root=AtLeastExpression(
-                        type="atleast", count=count_value, args=arguments, loc=location
+                        type="atleast",
+                        count=count_value,
+                        args=arguments,
+                        coverage=coverage,
+                        loc=location,
                     )
                 )
             if count_value < 0:
@@ -489,29 +496,52 @@ class _Parser:
             if identifier.text == "atmost":
                 return Expression(
                     root=AtMostExpression(
-                        type="atmost", count=count_value, args=arguments, loc=location
+                        type="atmost",
+                        count=count_value,
+                        args=arguments,
+                        coverage=coverage,
+                        loc=location,
                     )
                 )
             return Expression(
                 root=ExactlyExpression(
-                    type="exactly", count=count_value, args=arguments, loc=location
+                    type="exactly",
+                    count=count_value,
+                    args=arguments,
+                    coverage=coverage,
+                    loc=location,
                 )
             )
 
-        arguments = self._expressions()
-        end = self._expect("RPAREN", "Expected ')' after aggregator arguments")
-        location = Location(start=identifier.loc.start, end=end.loc.end)
         if identifier.text == "all":
             return Expression(
-                root=AllExpression(type="all", args=arguments, loc=location)
+                root=AllExpression(
+                    type="all", args=arguments, coverage=coverage, loc=location
+                )
             )
         if identifier.text == "any":
             return Expression(
-                root=AnyExpression(type="any", args=arguments, loc=location)
+                root=AnyExpression(
+                    type="any", args=arguments, coverage=coverage, loc=location
+                )
             )
         return Expression(
-            root=NoneExpression(type="none", args=arguments, loc=location)
+            root=NoneExpression(
+                type="none", args=arguments, coverage=coverage, loc=location
+            )
         )
+
+    def _coverage(self) -> Literal["minimal", "reachable"] | None:
+        if not self._at("IDENT") or self._peek().text != "coverage":
+            return None
+        self._advance()
+        self._expect("COLON", "Expected ':' after coverage")
+        mode = self._identifier("Expected a coverage mode")
+        if mode.text == "minimal":
+            return "minimal"
+        if mode.text == "reachable":
+            return "reachable"
+        raise StructuralError("Expected minimal or reachable", mode.loc)
 
     def _expressions(self) -> list[Expression]:
         if self._at("RPAREN"):

@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections import deque
 from collections.abc import Mapping, Sequence
 from enum import Enum
+from functools import cache
 from graphlib import TopologicalSorter
 from typing import final
 
@@ -254,17 +255,19 @@ def _frontier(execution: SRGExecution) -> list[Predicate]:
     # Deciding the graph never depends on coverage; see is_resolved.
     return [
         execution.srg.predicates[p_id]
-        for p_id in _ready_predicates_with_contexts(execution, Coverage.MINIMAL)
+        for p_id in _ready_predicates_with_contexts(
+            execution, Coverage.MINIMAL, use_overrides=False
+        )
     ]
 
 
 def _ready_predicates_with_contexts(
-    execution: SRGExecution, coverage: Coverage
+    execution: SRGExecution, coverage: Coverage, *, use_overrides: bool = True
 ) -> dict[str, tuple[str, ...]]:
     """Map each predicate ready to be answered to the known facts that apply to it.
 
-    At ``MINIMAL`` the keys are the frontier; wider coverages add predicates
-    the outcome does not depend on.
+    The decision frontier always uses minimal coverage without overrides.
+    When collecting answers, each aggregator can override the global mode.
 
     Discover reachable nodes once, retaining incoming edges at convergence.
     Propagate context in topological order so longer paths contribute before
@@ -280,7 +283,9 @@ def _ready_predicates_with_contexts(
 
     while queue:
         node_id = queue.popleft()
-        needed = _next_needed_predicates(execution, node_id, coverage, verdicts)
+        needed = _next_needed_predicates(
+            execution, node_id, coverage, verdicts, use_overrides=use_overrides
+        )
         if needed:
             pending[node_id] = needed
             continue
@@ -334,6 +339,8 @@ def _next_needed_predicates(
     item_id: str,
     coverage: Coverage = Coverage.MINIMAL,
     verdicts: dict[str, bool | None] | None = None,
+    *,
+    use_overrides: bool = True,
 ) -> list[Predicate]:
     """
     The predicate(s) outstanding for an item under this coverage.
@@ -347,27 +354,38 @@ def _next_needed_predicates(
     """
     # Accept the enum or its value; anything else is an error, not REACHABLE.
     coverage = Coverage(coverage)
-    if verdicts is None:
-        verdicts = {}
-    item = _item(execution.srg, item_id)
+    known = {} if verdicts is None else verdicts
 
-    if isinstance(item, Predicate):
-        return [] if item.id in execution.answers else [item]
-    if isinstance(item, Node):
-        return _next_needed_predicates(execution, item.item_id, coverage, verdicts)
-    if isinstance(item, Function):
-        if (
-            coverage == Coverage.MINIMAL
-            and _evaluate_symbol(execution, item_id, verdicts) is not None
-        ):
-            return []
-        for argument in item.arguments(
-            lambda symbol_id: _evaluate_symbol(execution, symbol_id, verdicts)
-        ):
-            pending = _next_needed_predicates(execution, argument, coverage, verdicts)
-            if pending:
-                return pending
-    return []
+    def settled(symbol_id: str) -> bool | None:
+        # A child still gathering answers cannot settle its parent yet.
+        return (
+            None if visit(symbol_id) else _evaluate_symbol(execution, symbol_id, known)
+        )
+
+    @cache
+    def visit(key: str) -> Predicate | None:
+        item = _item(execution.srg, key)
+        if isinstance(item, Predicate):
+            return None if item.id in execution.answers else item
+        if isinstance(item, Node):
+            return visit(item.item_id)
+        if isinstance(item, Function):
+            override = item.aggregator.coverage
+            mode = override if use_overrides and override else coverage
+            first = None
+            for argument in item.arguments(settled):
+                if pending := visit(argument):
+                    if mode == Coverage.REACHABLE:
+                        return pending
+                    first = first or pending
+            verdict = item.verdict(settled)
+            if verdict is None:
+                return first
+            known[key] = verdict
+        return None
+
+    question = visit(item_id)
+    return [question] if question else []
 
 
 def _outcome_paths(

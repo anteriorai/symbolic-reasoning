@@ -207,25 +207,32 @@ module.exports = grammar({
     // Resolve true and false as constants only after checking declarations.
     reference: $ => $.identifier,
 
+    _coverage: $ => seq(
+      'coverage', ':', field('coverage', choice('minimal', 'reachable'))
+    ),
+
     all_expression: $ => seq(
       'all',
       '(',
       $.argument_list,
-      ')'
+      ')',
+      optional($._coverage)
     ),
 
     any_expression: $ => seq(
       'any',
       '(',
       $.argument_list,
-      ')'
+      ')',
+      optional($._coverage)
     ),
 
     none_expression: $ => seq(
       'none',
       '(',
       $.argument_list,
-      ')'
+      ')',
+      optional($._coverage)
     ),
 
     atleast_expression: $ => seq(
@@ -234,7 +241,8 @@ module.exports = grammar({
       field('count', $.integer),
       ',',
       $.argument_list,
-      ')'
+      ')',
+      optional($._coverage)
     ),
 
     atmost_expression: $ => seq(
@@ -243,7 +251,8 @@ module.exports = grammar({
       field('count', $.integer),
       ',',
       $.argument_list,
-      ')'
+      ')',
+      optional($._coverage)
     ),
 
     exactly_expression: $ => seq(
@@ -252,7 +261,8 @@ module.exports = grammar({
       field('count', $.integer),
       ',',
       $.argument_list,
-      ')'
+      ')',
+      optional($._coverage)
     ),
 
     not_expression: $ => seq(

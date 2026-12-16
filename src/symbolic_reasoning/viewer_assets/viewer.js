@@ -35,7 +35,8 @@
   function rule(symbol) {
     if (symbol.strategy.type === "IfStrategy") return "IF";
     const names = { AllStrategy: "ALL", AtLeastStrategy: "AT LEAST", AtMostStrategy: "AT MOST", ExactlyStrategy: "EXACTLY" };
-    return `${names[symbol.strategy.type]}${symbol.strategy.count === undefined ? "" : ` ${symbol.strategy.count}`} · ${symbol.truth_value ? "Yes" : "No"}`;
+    const coverage = symbol.coverage ? ` · ${symbol.coverage}` : "";
+    return `${names[symbol.strategy.type]}${symbol.strategy.count === undefined ? "" : ` ${symbol.strategy.count}`} · ${symbol.truth_value ? "Yes" : "No"}${coverage}`;
   }
   function element(tag, className, text) {
     const node = document.createElement(tag);

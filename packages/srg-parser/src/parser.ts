@@ -604,6 +604,10 @@ function parseExpression(node: Node): AST.Expression {
   checkForErrorNode(actualNode, 'in expression');
   
   const loc = getLocation(actualNode);
+  const coverage = actualNode.childForFieldName('coverage')?.text;
+  if (coverage !== undefined && coverage !== 'reachable' && coverage !== 'minimal') {
+    throw new StructuralError('Expected minimal or reachable', loc);
+  }
 
   // Helper to parse argument list from an expression node
   const parseArgs = (exprNode: Node): AST.Expression[] => {
@@ -658,7 +662,7 @@ function parseExpression(node: Node): AST.Expression {
         );
       }
       const type = actualNode.type.replace('_expression', '') as 'all' | 'any' | 'none';
-      return { type, args, loc };
+      return { type, args, ...(coverage && { coverage }), loc };
     }
 
     // Counted aggregators: atleast(n, ...), atmost(n, ...), exactly(n, ...)
@@ -682,7 +686,7 @@ function parseExpression(node: Node): AST.Expression {
       if ((type === 'atmost' || type === 'exactly') && count < 0) {
         throw new StructuralError(`${type} count must be non-negative`, loc);
       }
-      return { type, count, args, loc };
+      return { type, count, args, ...(coverage && { coverage }), loc };
     }
 
     case 'if_expression': {

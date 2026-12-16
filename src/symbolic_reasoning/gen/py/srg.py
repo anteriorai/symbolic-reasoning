@@ -14,6 +14,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, RootModel
+from symbolic_reasoning.gen.base import OptionalCoverageModel
 
 
 class Root(BaseModel):
@@ -283,7 +284,7 @@ class Citation(BaseModel):
     )
 
 
-class Aggregator(BaseModel):
+class Aggregator(OptionalCoverageModel):
     """
     An aggregator combines multiple predicates or other aggregators using a logical strategy
     """
@@ -309,6 +310,7 @@ class Aggregator(BaseModel):
         description='Whether the aggregator uses positive logic (true) or negation (false)',
     )
     strategy: Strategy = Field(..., description='The aggregation strategy to apply')
+    coverage: Literal['minimal', 'reachable'] | None = None
     argument_ids: Sequence[str] = Field(
         ..., description='IDs of child predicates or aggregators', min_length=1
     )

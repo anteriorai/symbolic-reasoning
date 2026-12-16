@@ -107,6 +107,7 @@ class SRG(SRGSchema):
                 agg.name != other_agg.name
                 or str(agg.strategy) != str(other_agg.strategy)
                 or agg.truth_value != other_agg.truth_value
+                or agg.coverage != other_agg.coverage
                 or tuple(agg.argument_ids) != tuple(other_agg.argument_ids)
             ):
                 return False
@@ -155,6 +156,7 @@ class SRG(SRGSchema):
                     agg.name,
                     str(agg.strategy),
                     agg.truth_value,
+                    agg.coverage,
                     tuple(agg.argument_ids),
                 )
                 for agg_id, agg in self.aggregators.items()

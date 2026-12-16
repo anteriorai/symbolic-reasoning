@@ -1,0 +1,12 @@
+predicate fragile: "Is the item fragile?"
+predicate oversized: "Is it oversized?"
+predicate paid: "Has the order been paid for?"
+predicate stocked: "Is the item in stock?"
+
+define packaging_required: any(fragile, oversized)
+    coverage: minimal
+define order_requirements: all(paid, stocked)
+    coverage: reachable
+
+outcome hold: "Hold the order"
+path check: packaging_required => order_requirements !=> hold

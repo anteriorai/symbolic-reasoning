@@ -158,6 +158,20 @@ This avoids unnecessary, expensive or sensitive questions, but you cannot assume
 
 Short-circuiting is per expression. A predicate that appears in two branches can still be asked for one branch after the other has decided an outcome.
 
+### Choosing coverage for one expression
+
+Add `coverage: minimal` or `coverage: reachable` immediately after `all`, `any`, `none`, `atleast`, `atmost` or `exactly`. This also works inside another expression.
+
+```srg
+define packaging_required: any(fragile, oversized) coverage: minimal
+define order_requirements: all(paid, stocked) coverage: reachable
+path check: packaging_required => order_requirements !=> hold
+```
+
+For a fragile item, the solver skips `oversized`. It then asks about both payment and stock, even if the order is unpaid. The order is already on hold once payment fails. Gathering the stock answer does not change that decision.
+
+An override applies only to that expression. Nested expressions without an override use the mode passed to the solver. A parent can skip a child it does not need, and `if` always skips its unselected branch.
+
 ### Order determines which questions are asked
 
 Given `all(A, B, C)`, A is asked first. If A is false, B and C are never asked. Put the most decisive questions first, such as a basic eligibility check, so later questions are asked only when they matter.

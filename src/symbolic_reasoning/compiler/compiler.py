@@ -316,6 +316,7 @@ class _Compiler:
         return (
             node.type,
             getattr(node, "count", None),
+            node.coverage,
             tuple(_Compiler._expression_key(arg) for arg in node.args),
         )
 
@@ -398,6 +399,7 @@ class _Compiler:
             return item_id
 
         _check_aggregator(expression)
+        coverage = None
         if isinstance(node, NotExpression):
             arguments = [node.expr]
             strategy: dict[str, Any] = {"type": "AllStrategy"}
@@ -408,6 +410,7 @@ class _Compiler:
             arguments = [node.condition, node.then_branch, node.else_branch]
         else:
             arguments = node.args
+            coverage = node.coverage
             truth_value = not isinstance(node, NoneExpression)
             if isinstance(node, AllExpression | NoneExpression):
                 strategy = {"type": "AllStrategy"}
@@ -433,6 +436,7 @@ class _Compiler:
             doc,
             citation_ids,
             properties,
+            coverage=coverage,
         )
 
     def _create_aggregator(
@@ -446,6 +450,8 @@ class _Compiler:
         doc: str | None,
         citation_ids: list[str] | None,
         properties: dict[str, Any] | None,
+        *,
+        coverage: str | None,
     ) -> str:
         if not argument_ids:
             raise CompilerError("Aggregators require at least one argument")
@@ -458,6 +464,8 @@ class _Compiler:
             "strategy": strategy,
             "argument_ids": argument_ids,
         }
+        if coverage is not None:
+            value["coverage"] = coverage
         if label:
             value["label"] = label
         if doc:
