@@ -171,7 +171,16 @@ path result: atleast(0, predicate) => outcome
         parse_srg(source)
 
 
-OPERATOR_KEYWORDS = ["all", "any", "none", "not", "atleast", "atmost", "exactly"]
+OPERATOR_KEYWORDS = [
+    "all",
+    "any",
+    "none",
+    "not",
+    "atleast",
+    "atmost",
+    "exactly",
+    "if",
+]
 
 
 @pytest.mark.parametrize("keyword", OPERATOR_KEYWORDS)

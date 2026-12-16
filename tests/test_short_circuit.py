@@ -47,7 +47,11 @@ class TestEvaluateStrategyPartial:
     @pytest.mark.parametrize(
         "evaluations,expected",
         [
-            ([None, True, True], None),
+            ([None, True, False], None),
+            ([None, None, None], None),
+            ([None, False, False], False),
+            ([None, True], True),
+            ([None, False], None),
             ([True, False, True], False),
             ([True, None, True], None),
             ([False, False, True], True),

@@ -39,9 +39,12 @@ def test_if_has_a_label() -> None:
     assert get_aggregator_label(aggregator) == "IfTrue"
 
 
-def test_argument_order_distinguishes_graphs() -> None:
-    assert _compiled("if(a, b)") != _compiled("if(b, a)")
-    assert hash(_compiled("if(a, b)")) != hash(_compiled("if(b, a)"))
+@pytest.mark.parametrize("operator", ["if", "all"])
+def test_argument_order_distinguishes_graphs(operator: str) -> None:
+    forward, reversed_ = _compiled(f"{operator}(a, b)"), _compiled(f"{operator}(b, a)")
+
+    assert forward != reversed_
+    assert hash(forward) != hash(reversed_)
 
 
 @pytest.mark.parametrize(

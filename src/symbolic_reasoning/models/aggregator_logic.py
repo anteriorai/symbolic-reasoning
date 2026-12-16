@@ -33,12 +33,11 @@ def evaluate_strategy(
     root = strategy.root
 
     if isinstance(root, IfStrategy):
-        condition = evaluations[0]
+        condition, then = evaluations[:2]
+        otherwise = evaluations[2] if len(evaluations) == 3 else True
         if condition is None:
-            return None
-        if condition:
-            return evaluations[1]
-        return evaluations[2] if len(evaluations) == 3 else True
+            return then if then == otherwise else None
+        return then if condition else otherwise
 
     true_count = evaluations.count(True)
     none_count = evaluations.count(None)

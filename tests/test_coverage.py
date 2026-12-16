@@ -148,6 +148,15 @@ class TestIf:
             ["o"],
         )
 
+    def test_minimal_skips_a_condition_that_cannot_change_the_result(self) -> None:
+        srg = self.graph("all(b, if(a, b))")
+
+        assert asked(srg, {"b": True}, Coverage.MINIMAL) == (["b"], ["o"])
+        assert asked(srg, {"a": False, "b": True}, Coverage.REACHABLE) == (
+            ["b", "a"],
+            ["o"],
+        )
+
 
 class TestMinimalIsTheDefault:
     @pytest.mark.asyncio

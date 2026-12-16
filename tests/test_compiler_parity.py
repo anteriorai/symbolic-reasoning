@@ -607,7 +607,16 @@ def test_malformed_arrow_rejection_parity(arrow: str) -> None:
     assert _typescript(source)["ok"] is False
 
 
-OPERATOR_KEYWORDS = ["all", "any", "none", "not", "atleast", "atmost", "exactly"]
+OPERATOR_KEYWORDS = [
+    "all",
+    "any",
+    "none",
+    "not",
+    "atleast",
+    "atmost",
+    "exactly",
+    "if",
+]
 CONTEXTUAL_KEYWORDS = [
     "predicate",
     "outcome",

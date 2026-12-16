@@ -29,7 +29,8 @@ export type {
   AtLeastExpression,
   AtMostExpression,
   ExactlyExpression,
-  NotExpression
+  NotExpression,
+  IfExpression
 } from '@anteriorai/srg-parser';
 
 // Re-export parser and the errors compile() throws, so callers need only this package
