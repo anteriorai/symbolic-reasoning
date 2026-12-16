@@ -5,6 +5,7 @@ from symbolic_reasoning.models import (
     AtLeastStrategy,
     AtMostStrategy,
     ExactlyStrategy,
+    IfStrategy,
     Strategy,
 )
 from symbolic_reasoning.models.aggregator_logic import evaluate_strategy
@@ -40,6 +41,25 @@ class TestEvaluateStrategyPartial:
 
     def test_all_with_all_none(self) -> None:
         assert evaluate_strategy(Strategy(root=AllStrategy()), [None, None]) is None
+
+    # -- IfStrategy --
+
+    @pytest.mark.parametrize(
+        "evaluations,expected",
+        [
+            ([None, True, True], None),
+            ([True, False, True], False),
+            ([True, None, True], None),
+            ([False, False, True], True),
+            ([False, True, None], None),
+            ([True, False], False),
+            ([False, False], True),
+        ],
+    )
+    def test_if_takes_the_branch_its_condition_selects(
+        self, evaluations: list[bool | None], expected: bool | None
+    ) -> None:
+        assert evaluate_strategy(Strategy(root=IfStrategy()), evaluations) is expected
 
     # -- AtLeastStrategy --
 

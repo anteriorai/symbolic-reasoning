@@ -1,0 +1,16 @@
+# The two checks are independent: both are worth answering even if one fails.
+# follow_up depends on condition: it is asked only when the condition holds.
+predicate first_check: "Does the first check hold?"
+predicate second_check: "Does the second check hold?"
+predicate condition: "Does the condition hold?"
+predicate follow_up: "Does the follow-up hold?"
+
+define both_checks: all(first_check, second_check)
+define conditional_check: if(condition, follow_up)
+define all_checks: all(both_checks, conditional_check)
+
+outcome approved: "Approved"
+outcome denied: "Denied"
+
+path approve: all_checks => approved
+path deny: all_checks !=> denied

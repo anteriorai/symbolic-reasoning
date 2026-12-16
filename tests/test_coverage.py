@@ -1,6 +1,7 @@
 """Coverage modes: how much of an aggregator a solve answers."""
 
 from collections.abc import Mapping
+from pathlib import Path
 
 import pytest
 
@@ -71,6 +72,81 @@ async def drive(srg: SRG, is_met: bool, coverage: Coverage) -> list[list[str]]:
         )
         request = next_request(execution, coverage)
     return rounds
+
+
+def asked(
+    srg: SRG, answers: Mapping[str, bool], coverage: Coverage
+) -> tuple[list[str], list[str]]:
+    """Solve with fixed answers. Returns the predicates asked, in order, and the outcomes."""
+    execution = SRGExecution(srg=srg)
+    predicates = []
+    while request := next_request(execution, coverage):
+        ids = [r.predicate.id for r in request.predicate_requests]
+        predicates += ids
+        execution = apply_answers(
+            execution, {i: Answer(is_met=answers[i], reasoning="r") for i in ids}
+        )
+    return predicates, [outcome.id for outcome in outcomes(execution)]
+
+
+class TestIf:
+    @staticmethod
+    def graph(expression: str) -> SRG:
+        return compile_srg_string(
+            'predicate a: "A?" predicate b: "B?" predicate c: "C?" '
+            f'outcome o: "O" path p: {expression} => o'
+        )
+
+    @pytest.mark.parametrize("coverage", list(Coverage))
+    def test_only_the_branch_the_condition_selects_is_asked(
+        self, coverage: Coverage
+    ) -> None:
+        srg = self.graph("if(a, b, c)")
+
+        assert asked(srg, {"a": True, "b": True, "c": False}, coverage) == (
+            ["a", "b"],
+            ["o"],
+        )
+        assert asked(srg, {"a": False, "b": True, "c": False}, coverage) == (
+            ["a", "c"],
+            [],
+        )
+
+    @pytest.mark.parametrize("coverage", list(Coverage))
+    def test_without_an_else_branch_a_failed_condition_holds(
+        self, coverage: Coverage
+    ) -> None:
+        srg = self.graph("if(a, b)")
+
+        assert asked(srg, {"a": False}, coverage) == (["a"], ["o"])
+        assert asked(srg, {"a": True, "b": False}, coverage) == (["a", "b"], [])
+
+    def test_reachable_asks_every_independent_question_but_no_unselected_branch(
+        self,
+    ) -> None:
+        srg = compile_srg_string(
+            (Path(__file__).parent / "fixtures/conditional-requirement.srg").read_text()
+        )
+        no = dict.fromkeys(srg.predicates, False)
+
+        assert asked(srg, no, Coverage.REACHABLE) == (
+            ["first_check", "second_check", "condition"],
+            ["denied"],
+        )
+        assert asked(srg, no | {"condition": True}, Coverage.REACHABLE) == (
+            list(srg.predicates),
+            ["denied"],
+        )
+
+    def test_a_predicate_in_an_unselected_branch_is_still_asked_where_it_stands_alone(
+        self,
+    ) -> None:
+        srg = self.graph("all(if(a, b), b)")
+
+        assert asked(srg, {"a": False, "b": True}, Coverage.MINIMAL) == (
+            ["a", "b"],
+            ["o"],
+        )
 
 
 class TestMinimalIsTheDefault:

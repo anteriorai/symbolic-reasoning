@@ -489,6 +489,9 @@ def test_location_units(newline: str) -> None:
         "atleast(0, p)",
         "all(p,)",
         "not(p, p)",
+        "if(p)",
+        "if(p, p, p, p)",
+        "if",
         "atleast(1٢, p)",
     ],
 )
@@ -560,6 +563,15 @@ def test_missing_symbols(source: str) -> None:
 
 def test_medical_necessity_shared_prefix_and_negative_edge_parity() -> None:
     source = (ROOT / "tests" / "fixtures" / "medical-necessity-branches.srg").read_text()
+    _assert_compilation_parity(source)
+    assert _typescript(source, ast=True) == {
+        "ok": True,
+        "value": parse_srg(source).model_dump(mode="json", exclude_none=True),
+    }
+
+
+def test_conditional_requirement_fixture_parity() -> None:
+    source = (ROOT / "tests" / "fixtures" / "conditional-requirement.srg").read_text()
     _assert_compilation_parity(source)
     assert _typescript(source, ast=True) == {
         "ok": True,

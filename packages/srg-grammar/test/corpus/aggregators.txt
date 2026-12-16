@@ -18,6 +18,27 @@ define basic: all(is_adult, has_insurance)
             (reference (identifier))))))))
 
 ==================
+If expression
+==================
+
+define check: if(p1, p2, p3)
+
+---
+
+(source_file
+  (aggregator_definition
+    id: (identifier)
+    expression: (expression
+      (if_expression
+        (argument_list
+          (expression
+            (reference (identifier)))
+          (expression
+            (reference (identifier)))
+          (expression
+            (reference (identifier))))))))
+
+==================
 AtLeast expression
 ==================
 

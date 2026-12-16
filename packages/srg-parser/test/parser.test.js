@@ -237,6 +237,21 @@ Apply it to the application date.
       assert.equal(agg.expression.count, 3);
     });
 
+    it('should parse if() with and without an else branch', async () => {
+      const ast = await parse('define two: if(p1, p2)\ndefine three: if(p1, p2, p3)');
+
+      assert.deepEqual(
+        ast.definitions.map(d => [d.expression.type, d.expression.args.map(arg => arg.id)]),
+        [['if', ['p1', 'p2']], ['if', ['p1', 'p2', 'p3']]]
+      );
+    });
+
+    for (const args of ['p1', 'p1, p2, p3, p4']) {
+      it(`should reject if(${args})`, async () => {
+        await assert.rejects(parse(`define check: if(${args})`), { name: 'StructuralError', message: /'if' takes two or three arguments/ });
+      });
+    }
+
     it('should parse nested aggregators', async () => {
       const source = `
         predicate p1: "P1"

@@ -16,7 +16,7 @@ from symbolic_reasoning import (
     compile_srg_file,
     load_srg,
 )
-from symbolic_reasoning.models import AllStrategy
+from symbolic_reasoning.models import AllStrategy, IfStrategy
 from symbolic_reasoning.validation import validate_srg
 
 
@@ -224,6 +224,21 @@ def test_aggregator_over_an_outcome_or_root_rejected_on_load(
         payload,
         f"Aggregator 'A1' takes {argument!r} as an argument, but only "
         "predicates and aggregators can be decided",
+    )
+
+
+@pytest.mark.parametrize(
+    "truth_value,arguments", [(True, 1), (True, 4), (False, 2)]
+)
+def test_malformed_if_rejected_on_load(truth_value: bool, arguments: int) -> None:
+    graph = SRGBuilder()
+    condition = graph.add_predicate("Condition")
+    graph.add_aggregator(IfStrategy(), truth_value, [condition] * arguments)
+
+    assert_rejected(
+        graph.model_dump(mode="json"),
+        "Aggregator 'A1' is an if, which takes two or three arguments "
+        "and a true truth_value",
     )
 
 

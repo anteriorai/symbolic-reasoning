@@ -192,6 +192,21 @@ path p: atmost(1, p1, p2) => o1
       assert.strictEqual(agg.truth_value, true);
     });
 
+    it('should create aggregators for if() expressions', async () => {
+      const source = `
+predicate p1: "condition 1"
+predicate p2: "condition 2"
+predicate p3: "condition 3"
+outcome o1: "Result"
+path p: if(p2, p3, p1) => o1
+`;
+
+      const agg = Object.values(compile(await parse(source)).aggregators)[0];
+      assert.deepStrictEqual(agg.strategy, { type: 'IfStrategy' });
+      assert.deepStrictEqual(agg.argument_ids, ['p2', 'p3', 'p1']);
+      assert.strictEqual(agg.truth_value, true);
+    });
+
     it('should create aggregators for exactly() expressions', async () => {
       const source = `
 predicate p1: "condition 1"
@@ -1450,6 +1465,7 @@ describe('Invalid AST input', () => {
     ['atleast(1, a) => o', ast => { delete path(ast).steps[0].count; }, "'atleast' needs a whole-number count from 1 to 9007199254740991", 'step'],
     ['all(a) => o', ast => { delete path(ast).steps[0].args; }, 'Aggregators require at least one argument', 'step'],
     ['not(a) => o', ast => { delete path(ast).steps[0].expr; }, "'not' needs an expression", 'step'],
+    ['if(a, a) => o', ast => { path(ast).steps[0].args.pop(); }, "'if' takes two or three arguments", 'step'],
     ['atmost(1, a) => o', ast => { path(ast).steps[0].count = -1; }, "'atmost' needs a whole-number count from 0 to 9007199254740991", 'step'],
     ['exactly(1, a) => o', ast => { path(ast).steps[0].count = 1.5; }, "'exactly' needs a whole-number count from 0 to 9007199254740991", 'step'],
   ]) {
