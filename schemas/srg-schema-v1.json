@@ -313,12 +313,10 @@
     },
     "IfStrategy": {
       "type": "object",
-      "description": "The first argument is the condition. Expression branches follow in order. Literal branches are stored here instead.",
+      "description": "Three ordered arguments give the condition, the result when true and the result when false.",
       "required": ["type"],
       "properties": {
-        "type": { "type": "string", "const": "IfStrategy", "default": "IfStrategy" },
-        "then_value": { "type": "boolean" },
-        "else_value": { "type": "boolean" }
+        "type": { "type": "string", "const": "IfStrategy", "default": "IfStrategy" }
       },
       "additionalProperties": false
     },

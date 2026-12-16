@@ -203,15 +203,13 @@ export interface ExactlyStrategy {
   count: number;
 }
 /**
- * The first argument is the condition. Expression branches follow in order. Literal branches are stored here instead.
+ * Three ordered arguments give the condition, the result when true and the result when false.
  *
  * This interface was referenced by `SRG`'s JSON-Schema
  * via the `definition` "IfStrategy".
  */
 export interface IfStrategy {
   type: 'IfStrategy';
-  then_value?: boolean;
-  else_value?: boolean;
 }
 /**
  * An outcome represents a possible result or decision

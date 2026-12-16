@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 from collections import deque
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from enum import Enum
 from graphlib import TopologicalSorter
-from typing import final
+from typing import NamedTuple, final
 
 from pydantic import (
     BaseModel,
@@ -118,15 +118,24 @@ class SRGExecution(BaseModel):
         return self
 
 
+class _Conditional(NamedTuple):
+    condition: str
+    when_true: str
+    when_false: str
+
+
 def _item(
     srg: SRG, item_id: str
-) -> Predicate | Aggregator | Outcome | Node | Root | None:
+) -> Predicate | Aggregator | _Conditional | Outcome | Node | Root | None:
     """The symbol or node with this ID; Root is its own symbol."""
     if item_id == ROOT_ID:
         return Root()
+    if aggregator := srg.aggregators.get(item_id):
+        if isinstance(aggregator.strategy.root, IfStrategy):
+            return _Conditional(*aggregator.argument_ids)
+        return aggregator
     return (
         srg.predicates.get(item_id)
-        or srg.aggregators.get(item_id)
         or srg.outcomes.get(item_id)
         or srg.nodes.get(item_id)
     )
@@ -144,33 +153,32 @@ def _targets(srg: SRG, node_id: str) -> list[tuple[str, bool]]:
     )
 
 
-def _active_arguments(
-    execution: SRGExecution, item: Aggregator, verdicts: dict[str, bool | None]
-) -> Sequence[str]:
-    ids = item.argument_ids
-    strategy = item.strategy.root
-    if not isinstance(strategy, IfStrategy):
-        return ids
-    condition = _evaluate_symbol(execution, ids[0], verdicts)
-    selected = if_branch(strategy, condition, ids)
-    return (ids[0], selected) if isinstance(selected, str) else (ids[0],)
-
-
-def _predicates_under(execution: SRGExecution, item_id: str) -> list[Predicate]:
-    """Distinct predicates in the active subtree, in argument order."""
+def _predicates_under(
+    srg: SRG,
+    item_id: str,
+    *,
+    select: Callable[[_Conditional], str | None] | None = None,
+) -> list[Predicate]:
+    """Walk the graph in argument order, optionally following only selected branches."""
     predicates: list[Predicate] = []
     seen: set[str] = set()
-    verdicts: dict[str, bool | None] = {}
 
     def collect(item_id: str) -> None:
         if item_id in seen:
             return
         seen.add(item_id)
-        item = _item(execution.srg, item_id)
+        item = _item(srg, item_id)
         if isinstance(item, Predicate):
             predicates.append(item)
+        elif isinstance(item, _Conditional):
+            collect(item.condition)
+            if select is None:
+                collect(item.when_true)
+                collect(item.when_false)
+            elif branch := select(item):
+                collect(branch)
         elif isinstance(item, Aggregator):
-            for argument_id in _active_arguments(execution, item, verdicts):
+            for argument_id in item.argument_ids:
                 collect(argument_id)
         elif isinstance(item, Node):
             collect(item.item_id)
@@ -239,17 +247,11 @@ def _evaluate_symbol(
     elif isinstance(symbol, Predicate):
         answer = execution.answers.get(symbol.id)
         verdict = answer.is_met if answer is not None else None
-    elif isinstance(symbol, Aggregator) and isinstance(
-        symbol.strategy.root, IfStrategy
-    ):
-        ids = symbol.argument_ids
-        condition = _evaluate_symbol(execution, ids[0], verdicts)
-        selected = if_branch(symbol.strategy.root, condition, ids)
-        verdict = (
-            _evaluate_symbol(execution, selected, verdicts)
-            if isinstance(selected, str)
-            else selected
+    elif isinstance(symbol, _Conditional):
+        branch = if_branch(
+            _evaluate_symbol(execution, symbol.condition, verdicts), symbol
         )
+        verdict = _evaluate_symbol(execution, branch, verdicts) if branch else None
     elif isinstance(symbol, Aggregator):
         evaluations = [
             _evaluate_symbol(execution, arg, verdicts) for arg in symbol.argument_ids
@@ -310,7 +312,7 @@ def _ready_predicates_with_contexts(
 
     while queue:
         node_id = queue.popleft()
-        needed = _next_needed_predicates(execution, node_id, coverage)
+        needed = _next_needed_predicates(execution, node_id, coverage, verdicts)
         if needed:
             pending[node_id] = needed
             continue
@@ -327,7 +329,9 @@ def _ready_predicates_with_contexts(
         context: dict[str, None] = {}
         for parent_id in parents[node_id]:
             context.update(contexts[parent_id])
-        context.update((p.id, None) for p in _answered_predicates(execution, node_id))
+        context.update(
+            (p.id, None) for p in _answered_predicates(execution, node_id, verdicts)
+        )
         contexts[node_id] = context
 
     ready: dict[str, dict[str, None]] = {}
@@ -358,7 +362,10 @@ def _require_resolved(execution: SRGExecution) -> None:
 
 
 def _next_needed_predicates(
-    execution: SRGExecution, item_id: str, coverage: Coverage = Coverage.MINIMAL
+    execution: SRGExecution,
+    item_id: str,
+    coverage: Coverage = Coverage.MINIMAL,
+    verdicts: dict[str, bool | None] | None = None,
 ) -> list[Predicate]:
     """
     The predicate(s) outstanding for an item under this coverage.
@@ -372,30 +379,32 @@ def _next_needed_predicates(
     """
     # Accept the enum or its value; anything else is an error, not REACHABLE.
     coverage = Coverage(coverage)
+    if verdicts is None:
+        verdicts = {}
     item = _item(execution.srg, item_id)
 
     if isinstance(item, Predicate):
         return [] if item.id in execution.answers else [item]
-
-    elif isinstance(item, Node):
-        return _next_needed_predicates(execution, item.item_id, coverage)
-
+    if isinstance(item, Node):
+        return _next_needed_predicates(execution, item.item_id, coverage, verdicts)
+    if isinstance(item, _Conditional):
+        pending = _next_needed_predicates(execution, item.condition, coverage, verdicts)
+        if pending:
+            return pending
+        branch = if_branch(_evaluate_symbol(execution, item.condition, verdicts), item)
+        if branch:
+            return _next_needed_predicates(execution, branch, coverage, verdicts)
     elif isinstance(item, Aggregator):
-        stop_at_verdict = coverage == Coverage.MINIMAL
-        if stop_at_verdict and evaluate_symbol(execution, item.id) is not None:
+        if (
+            coverage == Coverage.MINIMAL
+            and _evaluate_symbol(execution, item.id, verdicts) is not None
+        ):
             return []
-        # The first argument with anything left. An argument needing nothing
-        # returns nothing, so a settled subtree is skipped without a second
-        # verdict check - and under REACHABLE it is entered rather than
-        # skipped, which is what keeps nested short-circuits from stranding.
-        for arg_id in _active_arguments(execution, item, {}):
-            outstanding = _next_needed_predicates(execution, arg_id, coverage)
-            if outstanding:
-                return outstanding
-        return []
-
-    else:  # Root and Outcome hold no predicates
-        return []
+        for argument in item.argument_ids:
+            pending = _next_needed_predicates(execution, argument, coverage, verdicts)
+            if pending:
+                return pending
+    return []
 
 
 def _outcome_paths(
@@ -506,11 +515,22 @@ def _all_distinct_paths(
     return paths
 
 
-def _answered_predicates(execution: SRGExecution, item_id: str) -> list[Predicate]:
+def _answered_predicates(
+    execution: SRGExecution,
+    item_id: str,
+    verdicts: dict[str, bool | None] | None = None,
+) -> list[Predicate]:
     """Every answered predicate in the active subtree, in argument order."""
+    if not execution.answers:
+        return []
+    cache = {} if verdicts is None else verdicts
+
+    def select(choice: _Conditional) -> str | None:
+        return if_branch(_evaluate_symbol(execution, choice.condition, cache), choice)
+
     return [
         predicate
-        for predicate in _predicates_under(execution, item_id)
+        for predicate in _predicates_under(execution.srg, item_id, select=select)
         if predicate.id in execution.answers
     ]
 

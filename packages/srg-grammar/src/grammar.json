@@ -1003,17 +1003,8 @@
           "type": "FIELD",
           "name": "then_branch",
           "content": {
-            "type": "CHOICE",
-            "members": [
-              {
-                "type": "SYMBOL",
-                "name": "expression"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "boolean"
-              }
-            ]
+            "type": "SYMBOL",
+            "name": "expression"
           }
         },
         {
@@ -1024,17 +1015,8 @@
           "type": "FIELD",
           "name": "else_branch",
           "content": {
-            "type": "CHOICE",
-            "members": [
-              {
-                "type": "SYMBOL",
-                "name": "expression"
-              },
-              {
-                "type": "SYMBOL",
-                "name": "boolean"
-              }
-            ]
+            "type": "SYMBOL",
+            "name": "expression"
           }
         },
         {

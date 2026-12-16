@@ -312,8 +312,8 @@ class IfExpression(BaseModel):
     )
     type: Literal['if']
     condition: Expression
-    then_branch: Expression | bool
-    else_branch: Expression | bool
+    then_branch: Expression
+    else_branch: Expression
     loc: Location
 
 

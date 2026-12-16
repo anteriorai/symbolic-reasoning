@@ -265,8 +265,8 @@ module.exports = grammar({
     if_expression: $ => seq(
       'if', '(',
       field('condition', $.expression), ',',
-      field('then_branch', choice($.expression, $.boolean)), ',',
-      field('else_branch', choice($.expression, $.boolean)),
+      field('then_branch', $.expression), ',',
+      field('else_branch', $.expression),
       ')'
     ),
 

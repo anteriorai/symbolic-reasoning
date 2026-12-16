@@ -168,7 +168,7 @@ class ExactlyStrategy(BaseModel):
 
 class IfStrategy(BaseModel):
     """
-    The first argument is the condition. Expression branches follow in order. Literal branches are stored here instead.
+    Three ordered arguments give the condition, the result when true and the result when false.
     """
 
     model_config = ConfigDict(
@@ -176,8 +176,6 @@ class IfStrategy(BaseModel):
         frozen=True,
     )
     type: Literal['IfStrategy'] = 'IfStrategy'
-    then_value: bool | None = None
-    else_value: bool | None = None
 
 
 class Node(BaseModel):

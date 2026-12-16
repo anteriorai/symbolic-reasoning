@@ -436,8 +436,10 @@ class _Parser:
         if identifier.text == "if":
             self._advance()
             condition = self._expression()
-            when_true = self._branch()
-            when_false = self._branch()
+            self._expect("COMMA", "Expected ',' before the true branch")
+            when_true = self._expression()
+            self._expect("COMMA", "Expected ',' before the false branch")
+            when_false = self._expression()
             end = self._expect("RPAREN", "Expected ')' after the third argument to if")
             return Expression(
                 root=IfExpression(
@@ -510,12 +512,6 @@ class _Parser:
         return Expression(
             root=NoneExpression(type="none", args=arguments, loc=location)
         )
-
-    def _branch(self) -> Expression | bool:
-        self._expect("COMMA", "Expected ',' and a branch of if")
-        if self._at("IDENT") and self._peek().text in {"true", "false"}:
-            return self._advance().text == "true"
-        return self._expression()
 
     def _expressions(self) -> list[Expression]:
         if self._at("RPAREN"):

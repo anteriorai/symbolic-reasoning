@@ -96,7 +96,7 @@ A predicate or define named `true` or `false` takes precedence throughout the fi
 
 ### Conditional requirements
 
-`if(condition, then, else)` requires all three arguments. Each branch can be an expression or a Boolean literal.
+`if(condition, then, else)` requires all three arguments. Each argument accepts any expression, including a Boolean constant. For example, `if(true, packed, sealed)` only asks about `packed`.
 
 | Rule | When `fragile` is true | When `fragile` is false |
 | --- | --- | --- |
@@ -141,7 +141,6 @@ Arrays and objects are allowed in `metadata` and citations, and trailing commas 
 - Reserved: `root`, the graph IDs `Root`, `A<digits>`, `SN<digits>` and `SN_<digits>`, and the operators `all`, `any`, `none`, `not`, `atleast`, `atmost`, `exactly`.
 - Declaration and property keywords (`predicate`, `label`, `metadata` and so on) are valid identifiers.
 - `if` is an operator only in a call. A bare `if` remains a valid name.
-- Directly in a branch, `true` and `false` are literals. To refer to a predicate named `true` there, use `all(true)`.
 
 ## How questions are asked
 

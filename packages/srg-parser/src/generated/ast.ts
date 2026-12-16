@@ -315,8 +315,8 @@ export interface NotExpression {
 export interface IfExpression {
   type: 'if';
   condition: Expression;
-  then_branch: Expression | boolean;
-  else_branch: Expression | boolean;
+  then_branch: Expression;
+  else_branch: Expression;
   loc: Location;
 }
 /**

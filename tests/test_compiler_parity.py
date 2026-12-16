@@ -574,9 +574,10 @@ def test_missing_symbols(source: str) -> None:
         'predicate c: "C" define if: not(c) outcome o: "OK" path p: if => o',
         'predicate c: "C" outcome if: "OK" path p: c => if',
         'predicate if: "C" predicate true: "Q" outcome o: "OK" path p: if(if, true, all(true)) => o',
+        'outcome o: "OK" path p: if(true, false, true) => o',
         (ROOT / "tests/fixtures/conditional-requirements.srg").read_text(),
     ],
-    ids=["predicate", "define", "outcome", "literal", "fixture"],
+    ids=["predicate", "define", "outcome", "literal", "constants", "fixture"],
 )
 def test_conditional_ast_and_graph(source: str) -> None:
     _assert_compilation_parity(source)

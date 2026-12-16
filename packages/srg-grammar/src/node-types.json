@@ -346,10 +346,6 @@
         "required": true,
         "types": [
           {
-            "type": "boolean",
-            "named": true
-          },
-          {
             "type": "expression",
             "named": true
           }
@@ -359,10 +355,6 @@
         "multiple": false,
         "required": true,
         "types": [
-          {
-            "type": "boolean",
-            "named": true
-          },
           {
             "type": "expression",
             "named": true

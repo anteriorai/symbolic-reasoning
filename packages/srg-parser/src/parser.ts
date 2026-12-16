@@ -692,13 +692,11 @@ function parseExpression(node: Node): AST.Expression {
       if (!condition || !yes || !no) {
         throw new StructuralError('if requires a condition and both branches', loc);
       }
-      const branch = (child: Node) =>
-        child.type === 'boolean' ? child.text === 'true' : parseExpression(child);
       return {
         type: 'if', loc,
         condition: parseExpression(condition),
-        then_branch: branch(yes),
-        else_branch: branch(no),
+        then_branch: parseExpression(yes),
+        else_branch: parseExpression(no),
       };
     }
 

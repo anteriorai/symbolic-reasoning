@@ -92,9 +92,8 @@ function checkShape(node: unknown, expression: boolean, parentLoc: AST.Location,
   }
   if (type === 'if') {
     checkShape(node.condition, true, loc, type);
-    for (const branch of [node.then_branch, node.else_branch]) {
-      if (typeof branch !== 'boolean') checkShape(branch, true, loc, type);
-    }
+    checkShape(node.then_branch, true, loc, type);
+    checkShape(node.else_branch, true, loc, type);
   }
   for (const field of ['expr', 'expression']) {
     if (node[field] !== undefined) checkShape(node[field], true, loc, type);
@@ -503,15 +502,12 @@ class Compiler {
       }
 
       case 'if': {
-        const strategy: SRG.IfStrategy = { type: 'IfStrategy' };
-        const args = [expr.condition];
-        if (typeof expr.then_branch === 'boolean') strategy.then_value = expr.then_branch;
-        else args.push(expr.then_branch);
-        if (typeof expr.else_branch === 'boolean') strategy.else_value = expr.else_branch;
-        else args.push(expr.else_branch);
-        const argumentIds = args.map(child => this.compileExpressionToItemId({ expr: child, srg }));
+        const argumentIds = [expr.condition, expr.then_branch, expr.else_branch].map(
+          child => this.compileExpressionToItemId({ expr: child, srg })
+        );
         return this.createAggregator({
-          srg, name, label, doc, properties, citation_ids, strategy, argumentIds, truthValue: true,
+          srg, name, label, doc, properties, citation_ids,
+          strategy: { type: 'IfStrategy' }, argumentIds, truthValue: true,
         });
       }
 
@@ -541,8 +537,7 @@ class Compiler {
     srg.edges[edgeId] = { source, target, condition };
   }
 
-  private expressionKey(expr: AST.Expression | boolean): unknown[] | boolean {
-    if (typeof expr === 'boolean') return expr;
+  private expressionKey(expr: AST.Expression): unknown[] {
     checkAggregator(expr);
     // Serialize only the complete key to avoid repeatedly escaping child strings.
     if (expr.type === 'reference') return [expr.type, expr.id];

@@ -56,9 +56,9 @@ def _check_aggregator(expression: Expression) -> None:
             raise CompilerError("'not' needs an expression", node.loc)
         return
     if isinstance(node, IfExpression):
-        if not isinstance(node.condition, Expression) or not all(
-            isinstance(branch, Expression | bool)
-            for branch in (node.then_branch, node.else_branch)
+        if not all(
+            isinstance(argument, Expression)
+            for argument in (node.condition, node.then_branch, node.else_branch)
         ):
             raise CompilerError("Expected an expression node in if", node.loc)
         return
@@ -298,10 +298,8 @@ class _Compiler:
         }
 
     @staticmethod
-    def _expression_key(expression: Expression | bool) -> tuple | bool:
+    def _expression_key(expression: Expression) -> tuple:
         """Compare source expressions without their source locations."""
-        if isinstance(expression, bool):
-            return expression
         _check_aggregator(expression)
         node = expression.root
         if isinstance(node, ReferenceExpression):
@@ -407,15 +405,7 @@ class _Compiler:
         elif isinstance(node, IfExpression):
             truth_value = True
             strategy = {"type": "IfStrategy"}
-            arguments = [node.condition]
-            for key, branch in (
-                ("then_value", node.then_branch),
-                ("else_value", node.else_branch),
-            ):
-                if isinstance(branch, bool):
-                    strategy[key] = branch
-                else:
-                    arguments.append(branch)
+            arguments = [node.condition, node.then_branch, node.else_branch]
         else:
             arguments = node.args
             truth_value = not isinstance(node, NoneExpression)

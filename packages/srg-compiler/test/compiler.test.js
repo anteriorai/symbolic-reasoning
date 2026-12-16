@@ -154,9 +154,9 @@ path d: if(item, if, true) => true
 `);
       const choices = Object.values(graph.aggregators);
       assert.deepStrictEqual(choices.map(a => [a.argument_ids, a.strategy]), [
-        [['if', 'item'], { type: 'IfStrategy', else_value: true }],
-        [['if', 'item'], { type: 'IfStrategy', else_value: false }],
-        [['item', 'if'], { type: 'IfStrategy', else_value: true }],
+        [['if', 'item', '@true'], { type: 'IfStrategy' }],
+        [['if', 'item', '@false'], { type: 'IfStrategy' }],
+        [['item', 'if', '@true'], { type: 'IfStrategy' }],
       ]);
     });
 

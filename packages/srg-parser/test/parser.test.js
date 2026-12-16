@@ -193,8 +193,8 @@ Apply it to the application date.
       assert.equal(expr.condition.id, 'if');
       assert.equal(expr.then_branch.id, 'true_flag');
       assert.equal(expr.else_branch.type, 'if');
-      assert.equal(expr.else_branch.then_branch, false);
-      assert.equal(expr.else_branch.else_branch, true);
+      assert.equal(expr.else_branch.then_branch.id, 'false');
+      assert.equal(expr.else_branch.else_branch.id, 'true');
     });
 
     it('requires exactly three arguments to if', async () => {

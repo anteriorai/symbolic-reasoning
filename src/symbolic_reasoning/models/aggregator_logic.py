@@ -9,19 +9,13 @@ from symbolic_reasoning.gen.py.srg import (
     IfStrategy,
     Strategy,
 )
-from symbolic_reasoning.validation import expected_if_arg_count
 
 
-def if_branch[T](
-    strategy: IfStrategy, condition: bool | None, arguments: Sequence[T]
-) -> T | bool | None:
-    """Select from the full ordered list of argument IDs or evaluations."""
+def if_branch[T](condition: bool | None, arguments: Sequence[T]) -> T | None:
+    """Return only the selected branch, leaving an unknown condition undecided."""
     if condition is None:
         return None
-    literal = strategy.then_value if condition else strategy.else_value
-    if literal is not None:
-        return literal
-    return arguments[1] if condition else arguments[-1]
+    return arguments[1] if condition else arguments[2]
 
 
 def evaluate_strategy(
@@ -48,12 +42,11 @@ def evaluate_strategy(
     """
     root = strategy.root
     if isinstance(root, IfStrategy):
-        expected = expected_if_arg_count(root)
-        if len(evaluations) != expected:
+        if len(evaluations) != 3:
             raise ValueError(
-                f"IfStrategy expects {expected} evaluation(s), got {len(evaluations)}"
+                f"IfStrategy expects 3 evaluations, got {len(evaluations)}"
             )
-        return if_branch(root, evaluations[0], evaluations)
+        return if_branch(evaluations[0], evaluations)
 
     true_count = evaluations.count(True)
     none_count = evaluations.count(None)

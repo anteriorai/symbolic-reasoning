@@ -192,9 +192,7 @@ def test_builder_labels_a_conditional_without_a_verdict() -> None:
     builder = SRGBuilder()
     condition = builder.add_predicate("Is collection required?")
     ready = builder.add_predicate("Is collection ready?")
-    choice = builder.add_aggregator(
-        IfStrategy(else_value=True), True, [condition, ready]
-    )
+    choice = builder.add_aggregator(IfStrategy(), True, [condition, ready, "@true"])
     assert get_aggregator_label(builder.build().aggregators[choice]) == "If"
 
 
@@ -204,16 +202,32 @@ def test_public_strategy_needs_full_argument_list() -> None:
 
 
 @pytest.mark.parametrize(
-    ("strategy", "values", "expected"),
+    ("values", "expected"),
     [
-        (IfStrategy(), [None, True, True], None),
-        (IfStrategy(), [False, True, False], False),
-        (IfStrategy(then_value=False), [False, True], True),
-        (IfStrategy(else_value=True), [True, None], None),
-        (IfStrategy(then_value=True, else_value=False), [False], False),
+        ([None, True, True], None),
+        ([False, True, False], False),
+        ([False, None, True], True),
+        ([True, None, True], None),
     ],
 )
-def test_public_strategy(
-    strategy: IfStrategy, values: list[bool | None], expected: bool | None
+def test_public_strategy(values: list[bool | None], expected: bool | None) -> None:
+    assert evaluate_strategy(Strategy(root=IfStrategy()), values) is expected
+
+
+@pytest.mark.parametrize("condition, selected", [("true", "t"), ("false", "e")])
+@pytest.mark.parametrize("coverage", list(Coverage))
+def test_constant_condition_selects_without_a_question(
+    condition: str, selected: str, coverage: Coverage
 ) -> None:
-    assert evaluate_strategy(Strategy(root=strategy), values) is expected
+    execution = solve(graph(f"if({condition}, t, e)"), {selected: True}, coverage)
+    assert list(execution.answers) == [selected]
+
+
+def test_every_operand_respects_declared_names() -> None:
+    srg = compile_srg_string("""
+predicate true: "Ready?"
+outcome yes: "Ready"
+path pass: if(true, true, false) => yes
+""")
+    (choice,) = srg.aggregators.values()
+    assert list(choice.argument_ids) == ["true", "true", "@false"]

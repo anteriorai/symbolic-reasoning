@@ -281,11 +281,10 @@
         container.append(element("h3", "", "Expression"), badge(f.verdicts[selected], "Undecided"));
         const { strategy, argument_ids: ids } = symbol;
         if (strategy.type === "IfStrategy") {
-          const branch = (value, id) => value == null ? answerLink(id) : badge(value);
           container.append(
             element("h3", "", "Condition"), answerLink(ids[0]),
-            element("h3", "", "When true"), branch(strategy.then_value, ids[1]),
-            element("h3", "", "When false"), branch(strategy.else_value, ids.at(-1))
+            element("h3", "", "When true"), answerLink(ids[1]),
+            element("h3", "", "When false"), answerLink(ids[2])
           );
         } else {
           textSection(container, "Rule", `${rule(symbol)}: count arguments whose value is ${symbol.truth_value ? "Yes" : "No"}.`);

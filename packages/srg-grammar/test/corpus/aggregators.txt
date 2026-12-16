@@ -94,7 +94,7 @@ define result: if(if, check, false)
       (if_expression
         condition: (expression (reference (identifier)))
         then_branch: (expression (reference (identifier)))
-        else_branch: (boolean)))))
+        else_branch: (expression (reference (identifier)))))))
 
 ==================
 Named aggregator referencing another named aggregator

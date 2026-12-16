@@ -100,10 +100,6 @@ def _validate_symbol_ids(srg: SRG) -> set[str]:
     return set(owners).union(BOOLEAN_VALUES)
 
 
-def expected_if_arg_count(strategy: IfStrategy) -> int:
-    return 1 + (strategy.then_value is None) + (strategy.else_value is None)
-
-
 def _validate_aggregators(srg: SRG, symbols: set[str]) -> None:
     dependencies = {}
     for aggregator_id, aggregator in srg.aggregators.items():
@@ -113,10 +109,9 @@ def _validate_aggregators(srg: SRG, symbols: set[str]) -> None:
                 raise SRGValidationError(
                     f"Aggregator {aggregator_id!r} with IfStrategy requires truth_value=True"
                 )
-            expected = expected_if_arg_count(strategy)
-            if len(aggregator.argument_ids) != expected:
+            if len(aggregator.argument_ids) != 3:
                 raise SRGValidationError(
-                    f"Aggregator {aggregator_id!r} with IfStrategy expects {expected} "
+                    f"Aggregator {aggregator_id!r} with IfStrategy expects 3 "
                     f"argument(s), got {len(aggregator.argument_ids)}"
                 )
         for argument_id in aggregator.argument_ids:

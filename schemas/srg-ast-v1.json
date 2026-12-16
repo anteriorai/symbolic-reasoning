@@ -304,12 +304,8 @@
       "properties": {
         "type": { "type": "string", "const": "if" },
         "condition": { "$ref": "#/definitions/Expression" },
-        "then_branch": {
-          "oneOf": [{ "$ref": "#/definitions/Expression" }, { "type": "boolean" }]
-        },
-        "else_branch": {
-          "oneOf": [{ "$ref": "#/definitions/Expression" }, { "type": "boolean" }]
-        },
+        "then_branch": { "$ref": "#/definitions/Expression" },
+        "else_branch": { "$ref": "#/definitions/Expression" },
         "loc": { "$ref": "#/definitions/Location" }
       },
       "additionalProperties": false
