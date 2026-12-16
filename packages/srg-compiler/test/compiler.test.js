@@ -1466,6 +1466,7 @@ describe('Invalid AST input', () => {
     ['atleast(1, a) => o', ast => { delete path(ast).steps[0].count; }, "'atleast' needs a whole-number count from 1 to 9007199254740991", 'step'],
     ['all(a) => o', ast => { delete path(ast).steps[0].args; }, 'Aggregators require at least one argument', 'step'],
     ['not(a) => o', ast => { delete path(ast).steps[0].expr; }, "'not' needs an expression", 'step'],
+    ['if(a, a) => o', ast => { path(ast).steps[0].args.pop(); }, "'if' needs exactly two arguments", 'step'],
     ['atmost(1, a) => o', ast => { path(ast).steps[0].count = -1; }, "'atmost' needs a whole-number count from 0 to 9007199254740991", 'step'],
     ['exactly(1, a) => o', ast => { path(ast).steps[0].count = 1.5; }, "'exactly' needs a whole-number count from 0 to 9007199254740991", 'step'],
   ]) {
