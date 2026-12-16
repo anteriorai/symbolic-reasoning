@@ -698,6 +698,15 @@ function parseExpression(node: Node): AST.Expression {
       return { type: 'not', expr, loc };
     }
 
+    case 'if_expression': {
+      const condition = actualNode.childForFieldName('condition');
+      const requirement = actualNode.childForFieldName('requirement');
+      if (!condition || !requirement) {
+        throw new StructuralError('if expression missing an argument', loc);
+      }
+      return { type: 'if', args: [parseExpression(condition), parseExpression(requirement)], loc };
+    }
+
     default:
       throw new StructuralError(
         `Unknown expression type: ${actualNode.type}`,

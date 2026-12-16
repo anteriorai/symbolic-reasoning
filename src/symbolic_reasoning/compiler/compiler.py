@@ -15,6 +15,7 @@ from symbolic_reasoning.gen.py.ast import (
     CitationDefinition,
     ExactlyExpression,
     Expression,
+    IfExpression,
     Location,
     NoneExpression,
     NotExpression,
@@ -56,6 +57,8 @@ def _check_aggregator(expression: Expression) -> None:
         return
     if not node.args:
         raise CompilerError("Aggregators require at least one argument", node.loc)
+    if isinstance(node, IfExpression) and len(node.args) != 2:
+        raise CompilerError("'if' needs exactly two arguments", node.loc)
     if isinstance(node, AtLeastExpression | AtMostExpression | ExactlyExpression):
         minimum = 1 if isinstance(node, AtLeastExpression) else 0
         count = node.count
@@ -387,7 +390,9 @@ class _Compiler:
         else:
             arguments = node.args
             truth_value = not isinstance(node, NoneExpression)
-            if isinstance(node, AllExpression | NoneExpression):
+            if isinstance(node, IfExpression):
+                strategy = {"type": "IfStrategy"}
+            elif isinstance(node, AllExpression | NoneExpression):
                 strategy = {"type": "AllStrategy"}
             elif isinstance(node, AnyExpression):
                 strategy = {"type": "AtLeastStrategy", "count": 1}

@@ -79,6 +79,7 @@ all(a, b, c)          # all true
 any(a, b, c)          # at least one true
 none(a, b, c)         # all false
 not(a)                # false
+if(a, b)              # b when a is true, otherwise true
 atleast(2, a, b, c)   # at least 2 true
 atmost(1, a, b, c)    # at most 1 true
 exactly(2, a, b, c)   # exactly 2 true
@@ -118,7 +119,7 @@ Arrays and objects are allowed in `metadata` and citations, and trailing commas 
 
 - Start with a letter or `_`, then letters, digits or `_`.
 - Predicates, outcomes and defines share one namespace; citations have their own.
-- Reserved: `root`, the graph IDs `Root`, `A<digits>`, `SN<digits>` and `SN_<digits>`, and the operators `all`, `any`, `none`, `not`, `atleast`, `atmost`, `exactly`.
+- Reserved: `root`, the graph IDs `Root`, `A<digits>`, `SN<digits>` and `SN_<digits>`, and the operators `all`, `any`, `none`, `not`, `if`, `atleast`, `atmost`, `exactly`.
 - Declaration and property keywords (`predicate`, `label`, `metadata` and so on) are valid identifiers.
 
 ## How questions are asked
@@ -132,8 +133,9 @@ Within an expression, the remaining arguments are not asked once its result is k
 - `all(...)`: once any condition is false.
 - `any(...)` and `none(...)`: once any condition is true.
 - `atleast(N, ...)`, `atmost(N, ...)` and `exactly(N, ...)`: once the count is determined.
+- `if(...)`: once its condition is false or its requirement is true.
 
-This avoids unnecessary, expensive or sensitive questions, but you cannot assume every question in an expression will be asked. To answer every requirement, for example to list all the reasons behind a denial, solve with `Coverage.REACHABLE`, which answers every predicate on the branches the graph reaches.
+This avoids unnecessary, expensive or sensitive questions, but you cannot assume every question in an expression will be asked. To answer every requirement, for example to list all the reasons behind a denial, solve with `Coverage.REACHABLE`, which answers every predicate on the branches the graph reaches, except the requirement of an `if` whose condition is false.
 
 Short-circuiting is per expression. A predicate that appears in two branches can still be asked for one branch after the other has decided an outcome.
 
@@ -185,6 +187,17 @@ define safe_to_proceed: all(
   none(contraindication_a, contraindication_b)
 )
 ```
+
+### Ask a question only when it applies
+
+Use `if` when a question only makes sense once another holds. The requirement is asked only when the condition holds, under any coverage:
+
+```srg
+define condition: any(first_trigger, second_trigger)
+define check: if(condition, requirement)
+```
+
+`any(not(condition), requirement)` decides the same outcomes, but `Coverage.REACHABLE` still asks `requirement` when the condition is false.
 
 ### Staged evaluation
 

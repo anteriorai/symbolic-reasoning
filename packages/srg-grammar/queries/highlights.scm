@@ -19,6 +19,7 @@
   "atmost"
   "exactly"
   "not"
+  "if"
 ] @function.builtin
 
 ; Operators

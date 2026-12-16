@@ -80,6 +80,29 @@ define check: not(is_adult)
           (reference (identifier)))))))
 
 ==================
+If expression
+==================
+
+define check: if(needs_review, any(p1, p2))
+
+---
+
+(source_file
+  (aggregator_definition
+    id: (identifier)
+    expression: (expression
+      (if_expression
+        condition: (expression
+          (reference (identifier)))
+        requirement: (expression
+          (any_expression
+            (argument_list
+              (expression
+                (reference (identifier)))
+              (expression
+                (reference (identifier))))))))))
+
+==================
 Named aggregator referencing another named aggregator
 ==================
 

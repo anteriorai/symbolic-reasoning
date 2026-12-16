@@ -17,6 +17,7 @@ from pydantic import (
 from symbolic_reasoning.errors import ExecutionNotResolvedError
 from symbolic_reasoning.gen.py.srg import (
     Aggregator,
+    IfStrategy,
     Node,
     Outcome,
     Predicate,
@@ -334,7 +335,8 @@ def _next_needed_predicates(
     Arguments are walked in order and one predicate is returned at a time, so
     a solve is equally sequential under any coverage. ``MINIMAL`` stops as soon
     as the verdict is determined; ``REACHABLE`` continues until the subtree has
-    no unanswered predicate left.
+    no unanswered predicate left. An if walks its requirement only once its
+    condition holds, under either coverage.
 
     A node id answers for the item it wraps.
     """
@@ -360,6 +362,10 @@ def _next_needed_predicates(
             outstanding = _next_needed_predicates(execution, arg_id, coverage)
             if outstanding:
                 return outstanding
+            if isinstance(item.strategy.root, IfStrategy) and not evaluate_symbol(
+                execution, arg_id
+            ):
+                return []
         return []
 
     else:  # Root and Outcome hold no predicates

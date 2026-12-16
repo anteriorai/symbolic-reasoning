@@ -200,7 +200,8 @@ module.exports = grammar({
       $.atleast_expression,
       $.atmost_expression,
       $.exactly_expression,
-      $.not_expression
+      $.not_expression,
+      $.if_expression
     ),
 
     // Reference to predicate or named aggregator
@@ -258,6 +259,15 @@ module.exports = grammar({
       'not',
       '(',
       field('expr', $.expression),
+      ')'
+    ),
+
+    if_expression: $ => seq(
+      'if',
+      '(',
+      field('condition', $.expression),
+      ',',
+      field('requirement', $.expression),
       ')'
     ),
 

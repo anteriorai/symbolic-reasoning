@@ -30,7 +30,7 @@
     return rule(s);
   };
   function rule(symbol) {
-    const names = { AllStrategy: "ALL", AtLeastStrategy: "AT LEAST", AtMostStrategy: "AT MOST", ExactlyStrategy: "EXACTLY" };
+    const names = { AllStrategy: "ALL", AtLeastStrategy: "AT LEAST", AtMostStrategy: "AT MOST", ExactlyStrategy: "EXACTLY", IfStrategy: "IF" };
     return `${names[symbol.strategy.type]}${symbol.strategy.count === undefined ? "" : ` ${symbol.strategy.count}`} · ${symbol.truth_value ? "Yes" : "No"}`;
   }
   function element(tag, className, text) {
@@ -273,7 +273,9 @@
         }
       } else if (symbol.type === "Aggregator") {
         container.append(element("h3", "", "Expression"), badge(f.verdicts[selected], "Undecided"));
-        textSection(container, "Rule", `${rule(symbol)}: count arguments whose value is ${symbol.truth_value ? "Yes" : "No"}.`);
+        textSection(container, "Rule", symbol.strategy.type === "IfStrategy"
+          ? "IF: the second argument's value when the first is Yes, otherwise Yes."
+          : `${rule(symbol)}: count arguments whose value is ${symbol.truth_value ? "Yes" : "No"}.`);
         for (const id of symbol.argument_ids) container.append(answerLink(id));
       } else {
         textSection(container, "Outcome", symbol.description);

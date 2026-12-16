@@ -275,6 +275,33 @@
       },
       "additionalProperties": false
     },
+    "IfExpression": {
+      "type": "object",
+      "description": "if(condition, requirement) expression",
+      "required": [
+        "type",
+        "args",
+        "loc"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "if"
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Expression"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "loc": {
+          "$ref": "#/definitions/Location"
+        }
+      },
+      "additionalProperties": false
+    },
     "NotExpression": {
       "type": "object",
       "description": "not(expr) expression",
@@ -322,6 +349,9 @@
         },
         {
           "$ref": "#/definitions/NotExpression"
+        },
+        {
+          "$ref": "#/definitions/IfExpression"
         }
       ],
       "description": "Expression types in SRG language"

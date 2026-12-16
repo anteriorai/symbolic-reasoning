@@ -166,6 +166,18 @@ class ExactlyStrategy(BaseModel):
     )
 
 
+class IfStrategy(BaseModel):
+    """
+    Exactly two arguments, a condition and a requirement: the requirement's value when the condition is true, otherwise true. Needs truth_value true
+    """
+
+    model_config = ConfigDict(
+        extra='forbid',
+        frozen=True,
+    )
+    type: Literal['IfStrategy'] = 'IfStrategy'
+
+
 class Node(BaseModel):
     """
     A node in the graph that references a symbol (predicate, aggregator, or outcome)
@@ -226,12 +238,16 @@ class CitationRegion(BaseModel):
 
 
 class Strategy(
-    RootModel[AllStrategy | AtLeastStrategy | AtMostStrategy | ExactlyStrategy]
+    RootModel[
+        AllStrategy | AtLeastStrategy | AtMostStrategy | ExactlyStrategy | IfStrategy
+    ]
 ):
     model_config = ConfigDict(
         frozen=True,
     )
-    root: AllStrategy | AtLeastStrategy | AtMostStrategy | ExactlyStrategy = Field(
+    root: (
+        AllStrategy | AtLeastStrategy | AtMostStrategy | ExactlyStrategy | IfStrategy
+    ) = Field(
         ...,
         description='Strategy for aggregating boolean evaluations',
         discriminator='type',

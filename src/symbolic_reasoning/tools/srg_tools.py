@@ -52,7 +52,8 @@ CoverageArgument = Annotated[
         description=(
             "minimal asks only what deciding the outcome needs, stopping at the first "
             "failed requirement; reachable also finishes every requirement on the "
-            "branches the case reaches, so the record shows each unmet one. "
+            "branches the case reaches, except an if requirement whose condition "
+            "is false, so the record shows each unmet one. "
             "The execution keeps this coverage."
         )
     ),

@@ -18,6 +18,7 @@ from symbolic_reasoning.gen.py.ast import (
     Definition,
     ExactlyExpression,
     Expression,
+    IfExpression,
     Location,
     NoneExpression,
     NotExpression,
@@ -32,7 +33,9 @@ from symbolic_reasoning.gen.py.ast import (
 )
 
 # Tree-sitter lexes these as keywords, so they can never be references.
-_OPERATORS = frozenset({"all", "any", "none", "atleast", "atmost", "exactly", "not"})
+_OPERATORS = frozenset(
+    {"all", "any", "none", "atleast", "atmost", "exactly", "not", "if"}
+)
 
 # JavaScript String.trim(), used by the TypeScript parser for triple quotes.
 _STRING_TRIM_CHARACTERS = (
@@ -444,6 +447,18 @@ class _Parser:
                 root=NotExpression(
                     type="not",
                     expr=expression,
+                    loc=Location(start=identifier.loc.start, end=end.loc.end),
+                )
+            )
+        if identifier.text == "if":
+            condition = self._expression()
+            self._expect("COMMA", "Expected ',' after if condition")
+            requirement = self._expression()
+            end = self._expect("RPAREN", "Expected ')' after if requirement")
+            return Expression(
+                root=IfExpression(
+                    type="if",
+                    args=[condition, requirement],
                     loc=Location(start=identifier.loc.start, end=end.loc.end),
                 )
             )

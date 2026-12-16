@@ -12,6 +12,7 @@ export const AST_KEYS: Record<string, readonly string[]> = {
   atmost: ['type', 'count', 'args', 'loc'],
   exactly: ['type', 'count', 'args', 'loc'],
   not: ['type', 'expr', 'loc'],
+  if: ['type', 'args', 'loc'],
   predicate_definition: ['type', 'id', 'question', 'context', 'label', 'doc', 'citation_refs', 'properties', 'loc'],
   outcome_definition: ['type', 'id', 'description', 'label', 'doc', 'citation_refs', 'properties', 'loc'],
   aggregator_definition: ['type', 'id', 'expression', 'label', 'doc', 'citation_refs', 'properties', 'loc'],
@@ -30,7 +31,7 @@ export const NESTED_KEYS: Record<string, readonly string[]> = {
   source_file: ['type', 'definitions'],
 };
 
-const EXPRESSION_TYPES = new Set(['reference', 'all', 'any', 'none', 'atleast', 'atmost', 'exactly', 'not']);
+const EXPRESSION_TYPES = new Set(['reference', 'all', 'any', 'none', 'atleast', 'atmost', 'exactly', 'not', 'if']);
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
@@ -102,6 +103,9 @@ function checkAggregator(expr: AST.Expression): void {
   }
   if (!Array.isArray(expr.args) || expr.args.length === 0) {
     throw new CompilerError('Aggregators require at least one argument', expr.loc);
+  }
+  if (expr.type === 'if' && expr.args.length !== 2) {
+    throw new CompilerError("'if' needs exactly two arguments", expr.loc);
   }
   if (expr.type !== 'atleast' && expr.type !== 'atmost' && expr.type !== 'exactly') return;
   const minimum = expr.type === 'atleast' ? 1 : 0;
@@ -489,6 +493,19 @@ class Compiler {
           properties
         });
       }
+
+      case 'if':
+        return this.createAggregator({
+          srg,
+          strategy: { type: 'IfStrategy' },
+          truthValue: true,
+          argumentIds: expr.args.map(arg => this.compileExpressionToItemId({ expr: arg, srg })),
+          name,
+          label,
+          doc,
+          citation_ids,
+          properties
+        });
 
       case 'not': {
         const childItemId = this.compileExpressionToItemId({ expr: expr.expr, srg });
