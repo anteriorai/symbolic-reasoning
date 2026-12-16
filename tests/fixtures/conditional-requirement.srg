@@ -1,0 +1,14 @@
+# The requirement is asked only when the condition holds.
+predicate independent: "Does the independent check hold?"
+predicate first_trigger: "Does the first trigger hold?"
+predicate second_trigger: "Does the second trigger hold?"
+predicate requirement: "Is the requirement met?"
+
+outcome approved: "Approved"
+outcome denied: "Denied"
+
+define condition: any(first_trigger, second_trigger)
+define approvable: all(independent, if(condition, requirement))
+
+path approve: approvable => approved
+path deny: approvable !=> denied

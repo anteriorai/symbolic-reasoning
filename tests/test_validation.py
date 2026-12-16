@@ -227,6 +227,26 @@ def test_aggregator_over_an_outcome_or_root_rejected_on_load(
     )
 
 
+@pytest.mark.parametrize(
+    ("argument_ids", "truth_value"),
+    [(["P1"], True), (["P1", "P1", "P1"], True), (["P1", "P1"], False)],
+)
+def test_if_needs_two_arguments_and_positive_logic(
+    graph_with_symbols: SRG, argument_ids: list[str], truth_value: bool
+) -> None:
+    payload = graph_with_symbols.model_dump()
+    payload["aggregators"]["A1"] |= {
+        "strategy": {"type": "IfStrategy"},
+        "argument_ids": argument_ids,
+        "truth_value": truth_value,
+    }
+
+    assert_rejected(
+        payload,
+        "Aggregator 'A1' is an if, which needs two arguments and truth_value true",
+    )
+
+
 @pytest.mark.parametrize("cycle_length", [1, 2, 3])
 def test_aggregator_cycles_rejected_even_when_disconnected(cycle_length: int) -> None:
     graph = SRGBuilder()

@@ -6,6 +6,7 @@ import pytest
 from pydantic import ValidationError
 
 from symbolic_reasoning import SRG, compile_srg_string
+from symbolic_reasoning.models import get_aggregator_label
 
 
 def _compiled(operator: str) -> SRG:
@@ -15,7 +16,14 @@ def _compiled(operator: str) -> SRG:
 
 
 @pytest.mark.parametrize(
-    "operator", ["all(a, b)", "atleast(1, a, b)", "atmost(1, a, b)", "exactly(1, a, b)"]
+    "operator",
+    [
+        "all(a, b)",
+        "atleast(1, a, b)",
+        "atmost(1, a, b)",
+        "exactly(1, a, b)",
+        "if(a, b)",
+    ],
 )
 def test_strategy_round_trips(operator: str) -> None:
     graph = _compiled(operator)
@@ -23,6 +31,16 @@ def test_strategy_round_trips(operator: str) -> None:
     reloaded = SRG.model_validate_json(graph.model_dump_json())
 
     assert reloaded.aggregators == graph.aggregators
+
+
+def test_if_arguments_are_not_interchangeable() -> None:
+    assert _compiled("if(a, b)") != _compiled("if(b, a)")
+
+
+def test_if_is_labelled() -> None:
+    (aggregator,) = _compiled("if(a, b)").aggregators.values()
+
+    assert get_aggregator_label(aggregator) == "If"
 
 
 @pytest.mark.parametrize(

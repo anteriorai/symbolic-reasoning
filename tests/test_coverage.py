@@ -1,12 +1,14 @@
 """Coverage modes: how much of an aggregator a solve answers."""
 
 from collections.abc import Mapping
+from pathlib import Path
 
 import pytest
 
 from symbolic_reasoning import (
     SRGBuilder,
     apply_answers,
+    compile_srg_file,
     compile_srg_string,
     is_resolved,
     outcomes,
@@ -71,6 +73,57 @@ async def drive(srg: SRG, is_met: bool, coverage: Coverage) -> list[list[str]]:
         )
         request = next_request(execution, coverage)
     return rounds
+
+
+def asked(
+    srg: SRG, answers: Mapping[str, bool], coverage: Coverage
+) -> tuple[list[str], list[str]]:
+    """Solve with fixed answers. Returns the predicates asked, in order, and the outcomes."""
+    execution = SRGExecution(srg=srg)
+    predicates: list[str] = []
+    while request := next_request(execution, coverage):
+        ids = [r.predicate.id for r in request.predicate_requests]
+        predicates += ids
+        execution = apply_answers(
+            execution, {i: Answer(is_met=answers[i], reasoning="r") for i in ids}
+        )
+    return predicates, [outcome.id for outcome in outcomes(execution)]
+
+
+class TestIf:
+    @pytest.mark.parametrize("coverage", list(Coverage))
+    def test_a_false_condition_holds_without_asking_the_requirement(
+        self, coverage: Coverage
+    ) -> None:
+        srg = compile_srg_string(
+            'predicate a: "A?" predicate b: "B?" outcome o: "O" path p: if(a, b) => o'
+        )
+
+        assert asked(srg, {"a": False}, coverage) == (["a"], ["o"])
+        assert asked(srg, {"a": True, "b": False}, coverage) == (["a", "b"], [])
+        assert asked(srg, {"a": True, "b": True}, coverage) == (["a", "b"], ["o"])
+
+    def test_reachable_asks_every_independent_question_but_no_inapplicable_one(
+        self,
+    ) -> None:
+        srg = compile_srg_file(
+            Path(__file__).parent / "fixtures" / "conditional-requirement.srg"
+        )
+        no = dict.fromkeys(srg.predicates, False)
+
+        assert asked(srg, no, Coverage.REACHABLE) == (
+            ["independent", "first_trigger", "second_trigger"],
+            ["denied"],
+        )
+        assert asked(srg, no | {"second_trigger": True}, Coverage.REACHABLE) == (
+            [
+                "independent",
+                "first_trigger",
+                "second_trigger",
+                "requirement",
+            ],
+            ["denied"],
+        )
 
 
 class TestMinimalIsTheDefault:

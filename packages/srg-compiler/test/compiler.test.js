@@ -142,6 +142,22 @@ path p: none(p1) => o1
       assert.strictEqual(agg.truth_value, false);
     });
 
+    it('should create aggregators for if() expressions, condition first', async () => {
+      const source = `
+predicate p1: "condition"
+predicate p2: "requirement"
+outcome o1: "Result"
+path p: if(p1, p2) => o1
+`;
+
+      const srg = compile(await parse(source));
+
+      const agg = Object.values(srg.aggregators)[0];
+      assert.deepStrictEqual(agg.strategy, { type: 'IfStrategy' });
+      assert.strictEqual(agg.truth_value, true);
+      assert.deepStrictEqual(agg.argument_ids, ['p1', 'p2']);
+    });
+
     it('should create aggregators for not() expressions', async () => {
       const source = `
 predicate p1: "condition 1"
