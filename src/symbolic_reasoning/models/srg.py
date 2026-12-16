@@ -21,6 +21,7 @@ from symbolic_reasoning.gen.py.srg import (
     AtMostStrategy,
     Edge,
     ExactlyStrategy,
+    IfStrategy,
     Node,
     Outcome,
     Predicate,
@@ -33,6 +34,13 @@ from symbolic_reasoning.validation import (
     is_graph_id,
     validate_srg,
 )
+
+
+def _argument_key(aggregator: Aggregator) -> tuple[str, ...]:
+    ids = aggregator.argument_ids
+    return tuple(
+        ids if isinstance(aggregator.strategy.root, IfStrategy) else sorted(ids)
+    )
 
 
 class SRG(SRGSchema):
@@ -106,7 +114,7 @@ class SRG(SRGSchema):
                 agg.name != other_agg.name
                 or str(agg.strategy) != str(other_agg.strategy)
                 or agg.truth_value != other_agg.truth_value
-                or sorted(agg.argument_ids) != sorted(other_agg.argument_ids)
+                or _argument_key(agg) != _argument_key(other_agg)
             ):
                 return False
 
@@ -154,7 +162,7 @@ class SRG(SRGSchema):
                     agg.name,
                     str(agg.strategy),
                     agg.truth_value,
-                    tuple(sorted(agg.argument_ids)),
+                    _argument_key(agg),
                 )
                 for agg_id, agg in self.aggregators.items()
             )
@@ -333,7 +341,11 @@ class SRGBuilder(SRGSchema):
 
     def add_aggregator(
         self,
-        strategy: AllStrategy | AtLeastStrategy | AtMostStrategy | ExactlyStrategy,
+        strategy: AllStrategy
+        | AtLeastStrategy
+        | AtMostStrategy
+        | ExactlyStrategy
+        | IfStrategy,
         truth_value: bool,
         argument_ids: list[str],
         name: str = "",

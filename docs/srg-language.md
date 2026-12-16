@@ -82,6 +82,7 @@ not(a)                # false
 atleast(2, a, b, c)   # at least 2 true
 atmost(1, a, b, c)    # at most 1 true
 exactly(2, a, b, c)   # exactly 2 true
+if(c, a, b)           # a when c is true, b when c is false
 ```
 
 Expressions can contain predicates, defines, nested expressions and the Boolean constants `true` and `false`. Constants never request an answer or add a trace step. See [How questions are asked](#how-questions-are-asked).
@@ -92,6 +93,18 @@ define ready: all(paid, available, not(false))
 ```
 
 A predicate or define named `true` or `false` takes precedence throughout the file, even before its declaration. In metadata, Boolean values keep their usual meaning.
+
+### Conditional requirements
+
+`if(condition, then, else)` requires all three arguments. Each branch can be an expression or a Boolean literal.
+
+| Rule | When `fragile` is true | When `fragile` is false |
+| --- | --- | --- |
+| `if(fragile, packed, true)` | Check the packaging | Pass |
+| `if(fragile, packed, false)` | Check the packaging | Fail |
+| `if(fragile, packed, sealed)` | Check the packaging | Check the seal |
+
+Both coverage modes decide the condition first, even if the branches already agree. Only the selected branch contributes questions, answers in the oracle context and trace steps. A separate use of the same predicate still counts. For example, `all(if(fragile, packed, true), packed)` still asks about packaging when the item is sturdy.
 
 ## Properties
 
@@ -127,6 +140,8 @@ Arrays and objects are allowed in `metadata` and citations, and trailing commas 
 - Predicates, outcomes and defines share one namespace; citations have their own.
 - Reserved: `root`, the graph IDs `Root`, `A<digits>`, `SN<digits>` and `SN_<digits>`, and the operators `all`, `any`, `none`, `not`, `atleast`, `atmost`, `exactly`.
 - Declaration and property keywords (`predicate`, `label`, `metadata` and so on) are valid identifiers.
+- `if` is an operator only in a call. A bare `if` remains a valid name.
+- Directly in a branch, `true` and `false` are literals. To refer to a predicate named `true` there, use `all(true)`.
 
 ## How questions are asked
 
@@ -140,7 +155,7 @@ Within an expression, the remaining arguments are not asked once its result is k
 - `any(...)` and `none(...)`: once any condition is true.
 - `atleast(N, ...)`, `atmost(N, ...)` and `exactly(N, ...)`: once the count is determined.
 
-This avoids unnecessary, expensive or sensitive questions, but you cannot assume every question in an expression will be asked. To answer every requirement, for example to list all the reasons behind a denial, solve with `Coverage.REACHABLE`, which answers every predicate on the branches the graph reaches.
+This avoids unnecessary, expensive or sensitive questions, but you cannot assume every question in an expression will be asked. To answer every requirement, for example to list all the reasons behind a denial, solve with `Coverage.REACHABLE`, which answers every predicate on the branches the graph reaches. It still skips the unselected branch of each `if`.
 
 Short-circuiting is per expression. A predicate that appears in two branches can still be asked for one branch after the other has decided an outcome.
 

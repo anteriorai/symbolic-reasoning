@@ -18,6 +18,7 @@ from symbolic_reasoning.gen.py.ast import (
     Definition,
     ExactlyExpression,
     Expression,
+    IfExpression,
     Location,
     NoneExpression,
     NotExpression,
@@ -432,6 +433,21 @@ class _Parser:
                     type="reference", id=identifier.text, loc=identifier.loc
                 )
             )
+        if identifier.text == "if":
+            self._advance()
+            condition = self._expression()
+            when_true = self._branch()
+            when_false = self._branch()
+            end = self._expect("RPAREN", "Expected ')' after the third argument to if")
+            return Expression(
+                root=IfExpression(
+                    type="if",
+                    condition=condition,
+                    then_branch=when_true,
+                    else_branch=when_false,
+                    loc=Location(start=identifier.loc.start, end=end.loc.end),
+                )
+            )
         if identifier.text not in _OPERATORS:
             raise SRGSyntaxError(
                 f"Unknown expression {identifier.text!r}", identifier.loc
@@ -494,6 +510,12 @@ class _Parser:
         return Expression(
             root=NoneExpression(type="none", args=arguments, loc=location)
         )
+
+    def _branch(self) -> Expression | bool:
+        self._expect("COMMA", "Expected ',' and a branch of if")
+        if self._at("IDENT") and self._peek().text in {"true", "false"}:
+            return self._advance().text == "true"
+        return self._expression()
 
     def _expressions(self) -> list[Expression]:
         if self._at("RPAREN"):

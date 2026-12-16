@@ -302,6 +302,21 @@ class NotExpression(BaseModel):
     loc: Location
 
 
+class IfExpression(BaseModel):
+    """
+    Select one of two branches after evaluating the condition.
+    """
+
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    type: Literal['if']
+    condition: Expression
+    then_branch: Expression | bool
+    else_branch: Expression | bool
+    loc: Location
+
+
 class AggregatorDefinition(BaseModel):
     """
     Aggregator definition in AST
@@ -364,6 +379,7 @@ class Expression(
         | AtMostExpression
         | ExactlyExpression
         | NotExpression
+        | IfExpression
     ]
 ):
     root: (
@@ -375,6 +391,7 @@ class Expression(
         | AtMostExpression
         | ExactlyExpression
         | NotExpression
+        | IfExpression
     ) = Field(..., description='Expression types in SRG language')
 
 
@@ -406,5 +423,6 @@ AtLeastExpression.model_rebuild()
 AtMostExpression.model_rebuild()
 ExactlyExpression.model_rebuild()
 NotExpression.model_rebuild()
+IfExpression.model_rebuild()
 AggregatorDefinition.model_rebuild()
 Path.model_rebuild()

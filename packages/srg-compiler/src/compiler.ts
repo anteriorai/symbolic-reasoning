@@ -12,6 +12,7 @@ export const AST_KEYS: Record<string, readonly string[]> = {
   atmost: ['type', 'count', 'args', 'loc'],
   exactly: ['type', 'count', 'args', 'loc'],
   not: ['type', 'expr', 'loc'],
+  if: ['type', 'condition', 'then_branch', 'else_branch', 'loc'],
   predicate_definition: ['type', 'id', 'question', 'context', 'label', 'doc', 'citation_refs', 'properties', 'loc'],
   outcome_definition: ['type', 'id', 'description', 'label', 'doc', 'citation_refs', 'properties', 'loc'],
   aggregator_definition: ['type', 'id', 'expression', 'label', 'doc', 'citation_refs', 'properties', 'loc'],
@@ -30,7 +31,7 @@ export const NESTED_KEYS: Record<string, readonly string[]> = {
   source_file: ['type', 'definitions'],
 };
 
-const EXPRESSION_TYPES = new Set(['reference', 'all', 'any', 'none', 'atleast', 'atmost', 'exactly', 'not']);
+const EXPRESSION_TYPES = new Set(['reference', 'all', 'any', 'none', 'atleast', 'atmost', 'exactly', 'not', 'if']);
 
 // These IDs cannot collide with user identifiers.
 const BOOLEAN_VALUES = new Set(['@true', '@false']);
@@ -89,6 +90,12 @@ function checkShape(node: unknown, expression: boolean, parentLoc: AST.Location,
     // Not an array: left to the checks that already report it at this node.
     if (Array.isArray(children)) for (const child of children) checkShape(child, true, loc, type);
   }
+  if (type === 'if') {
+    checkShape(node.condition, true, loc, type);
+    for (const branch of [node.then_branch, node.else_branch]) {
+      if (typeof branch !== 'boolean') checkShape(branch, true, loc, type);
+    }
+  }
   for (const field of ['expr', 'expression']) {
     if (node[field] !== undefined) checkShape(node[field], true, loc, type);
   }
@@ -98,7 +105,7 @@ function checkShape(node: unknown, expression: boolean, parentLoc: AST.Location,
 // count is MAX_SAFE_INTEGER, the largest whole number both JSON and the Python runtime
 // read back unchanged.
 function checkAggregator(expr: AST.Expression): void {
-  if (expr.type === 'reference') return;
+  if (expr.type === 'reference' || expr.type === 'if') return;
   if (expr.type === 'not') {
     if (!expr.expr) throw new CompilerError("'not' needs an expression", expr.loc);
     return;
@@ -495,6 +502,19 @@ class Compiler {
         });
       }
 
+      case 'if': {
+        const strategy: SRG.IfStrategy = { type: 'IfStrategy' };
+        const args = [expr.condition];
+        if (typeof expr.then_branch === 'boolean') strategy.then_value = expr.then_branch;
+        else args.push(expr.then_branch);
+        if (typeof expr.else_branch === 'boolean') strategy.else_value = expr.else_branch;
+        else args.push(expr.else_branch);
+        const argumentIds = args.map(child => this.compileExpressionToItemId({ expr: child, srg }));
+        return this.createAggregator({
+          srg, name, label, doc, properties, citation_ids, strategy, argumentIds, truthValue: true,
+        });
+      }
+
       case 'not': {
         const childItemId = this.compileExpressionToItemId({ expr: expr.expr, srg });
 
@@ -521,11 +541,16 @@ class Compiler {
     srg.edges[edgeId] = { source, target, condition };
   }
 
-  private expressionKey(expr: AST.Expression): unknown[] {
+  private expressionKey(expr: AST.Expression | boolean): unknown[] | boolean {
+    if (typeof expr === 'boolean') return expr;
     checkAggregator(expr);
     // Serialize only the complete key to avoid repeatedly escaping child strings.
     if (expr.type === 'reference') return [expr.type, expr.id];
     if (expr.type === 'not') return [expr.type, this.expressionKey(expr.expr)];
+    if (expr.type === 'if') {
+      return [expr.type, this.expressionKey(expr.condition),
+        this.expressionKey(expr.then_branch), this.expressionKey(expr.else_branch)];
+    }
     return [expr.type, 'count' in expr ? expr.count : null,
       expr.args.map(arg => this.expressionKey(arg))];
   }

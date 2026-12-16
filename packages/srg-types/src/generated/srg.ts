@@ -13,7 +13,7 @@
  * This interface was referenced by `SRG`'s JSON-Schema
  * via the `definition` "Strategy".
  */
-export type Strategy = AllStrategy | AtLeastStrategy | AtMostStrategy | ExactlyStrategy;
+export type Strategy = AllStrategy | AtLeastStrategy | AtMostStrategy | ExactlyStrategy | IfStrategy;
 
 /**
  * Symbolic Reasoning Graph structure, defining predicates, aggregators, outcomes, nodes, and edges
@@ -128,7 +128,7 @@ export interface Aggregator {
   /**
    * The aggregation strategy to apply
    */
-  strategy: AllStrategy | AtLeastStrategy | AtMostStrategy | ExactlyStrategy;
+  strategy: AllStrategy | AtLeastStrategy | AtMostStrategy | ExactlyStrategy | IfStrategy;
   /**
    * IDs of child predicates or aggregators
    *
@@ -201,6 +201,17 @@ export interface ExactlyStrategy {
    * Exact number of arguments that must be true
    */
   count: number;
+}
+/**
+ * The first argument is the condition. Expression branches follow in order. Literal branches are stored here instead.
+ *
+ * This interface was referenced by `SRG`'s JSON-Schema
+ * via the `definition` "IfStrategy".
+ */
+export interface IfStrategy {
+  type: 'IfStrategy';
+  then_value?: boolean;
+  else_value?: boolean;
 }
 /**
  * An outcome represents a possible result or decision

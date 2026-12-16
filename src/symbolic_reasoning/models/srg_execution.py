@@ -17,6 +17,7 @@ from pydantic import (
 from symbolic_reasoning.errors import ExecutionNotResolvedError
 from symbolic_reasoning.gen.py.srg import (
     Aggregator,
+    IfStrategy,
     Node,
     Outcome,
     Predicate,
@@ -24,7 +25,7 @@ from symbolic_reasoning.gen.py.srg import (
 )
 from symbolic_reasoning.validation import BOOLEAN_VALUES
 
-from .aggregator_logic import evaluate_strategy
+from .aggregator_logic import evaluate_strategy, if_branch
 from .srg import ROOT_ID, SRG
 
 
@@ -32,13 +33,17 @@ class Coverage(str, Enum):
     """How much of the graph a solve answers."""
 
     MINIMAL = "minimal"
-    """Only what deciding the outcome requires, stopping at each short-circuit."""
+    """Only what deciding the outcome requires, stopping at each short-circuit.
+
+    An ``if`` checks its condition first, even when both branches agree.
+    """
 
     REACHABLE = "reachable"
     """Every predicate the answers lead to, verdict-changing or not.
 
     Never one behind a branch the answers do not take, so it cannot reach an
-    outcome a ``MINIMAL`` solve would not.
+    outcome a ``MINIMAL`` solve would not. Both modes follow only the selected
+    branch of an ``if``.
     """
 
     # TODO: COMPLETE - every predicate in the graph, including those behind
@@ -139,20 +144,33 @@ def _targets(srg: SRG, node_id: str) -> list[tuple[str, bool]]:
     )
 
 
-def _predicates_under(srg: SRG, item_id: str) -> list[Predicate]:
-    """Every distinct predicate under an item, depth first in argument order."""
+def _active_arguments(
+    execution: SRGExecution, item: Aggregator, verdicts: dict[str, bool | None]
+) -> Sequence[str]:
+    ids = item.argument_ids
+    strategy = item.strategy.root
+    if not isinstance(strategy, IfStrategy):
+        return ids
+    condition = _evaluate_symbol(execution, ids[0], verdicts)
+    selected = if_branch(strategy, condition, ids)
+    return (ids[0], selected) if isinstance(selected, str) else (ids[0],)
+
+
+def _predicates_under(execution: SRGExecution, item_id: str) -> list[Predicate]:
+    """Distinct predicates in the active subtree, in argument order."""
     predicates: list[Predicate] = []
     seen: set[str] = set()
+    verdicts: dict[str, bool | None] = {}
 
     def collect(item_id: str) -> None:
         if item_id in seen:
             return
         seen.add(item_id)
-        item = _item(srg, item_id)
+        item = _item(execution.srg, item_id)
         if isinstance(item, Predicate):
             predicates.append(item)
         elif isinstance(item, Aggregator):
-            for argument_id in item.argument_ids:
+            for argument_id in _active_arguments(execution, item, verdicts):
                 collect(argument_id)
         elif isinstance(item, Node):
             collect(item.item_id)
@@ -221,6 +239,17 @@ def _evaluate_symbol(
     elif isinstance(symbol, Predicate):
         answer = execution.answers.get(symbol.id)
         verdict = answer.is_met if answer is not None else None
+    elif isinstance(symbol, Aggregator) and isinstance(
+        symbol.strategy.root, IfStrategy
+    ):
+        ids = symbol.argument_ids
+        condition = _evaluate_symbol(execution, ids[0], verdicts)
+        selected = if_branch(symbol.strategy.root, condition, ids)
+        verdict = (
+            _evaluate_symbol(execution, selected, verdicts)
+            if isinstance(selected, str)
+            else selected
+        )
     elif isinstance(symbol, Aggregator):
         evaluations = [
             _evaluate_symbol(execution, arg, verdicts) for arg in symbol.argument_ids
@@ -337,7 +366,7 @@ def _next_needed_predicates(
     Arguments are walked in order and one predicate is returned at a time, so
     a solve is equally sequential under any coverage. ``MINIMAL`` stops as soon
     as the verdict is determined; ``REACHABLE`` continues until the subtree has
-    no unanswered predicate left.
+    no unanswered predicate left on the selected branches.
 
     A node id answers for the item it wraps.
     """
@@ -359,7 +388,7 @@ def _next_needed_predicates(
         # returns nothing, so a settled subtree is skipped without a second
         # verdict check - and under REACHABLE it is entered rather than
         # skipped, which is what keeps nested short-circuits from stranding.
-        for arg_id in item.argument_ids:
+        for arg_id in _active_arguments(execution, item, {}):
             outstanding = _next_needed_predicates(execution, arg_id, coverage)
             if outstanding:
                 return outstanding
@@ -478,16 +507,10 @@ def _all_distinct_paths(
 
 
 def _answered_predicates(execution: SRGExecution, item_id: str) -> list[Predicate]:
-    """
-    Every answered predicate in this item's subtree, in argument order.
-
-    Reports what was answered, not what mattered - which predicates to answer
-    is the solver's concern. Carrying no strategy or count logic, it cannot
-    drift from :func:`evaluate_strategy`. Unanswered predicates are absent.
-    """
+    """Every answered predicate in the active subtree, in argument order."""
     return [
         predicate
-        for predicate in _predicates_under(execution.srg, item_id)
+        for predicate in _predicates_under(execution, item_id)
         if predicate.id in execution.answers
     ]
 

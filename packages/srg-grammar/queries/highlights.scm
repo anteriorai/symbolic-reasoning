@@ -20,6 +20,7 @@
   "exactly"
   "not"
 ] @function.builtin
+(if_expression "if" @function.builtin)
 
 ; Operators
 ["=>" "!=>"] @operator

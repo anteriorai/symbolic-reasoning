@@ -29,6 +29,7 @@ export type {
   AtLeastExpression,
   AtMostExpression,
   ExactlyExpression,
+  IfExpression,
   NotExpression
 } from '@anteriorai/srg-parser';
 

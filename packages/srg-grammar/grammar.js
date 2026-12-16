@@ -200,7 +200,8 @@ module.exports = grammar({
       $.atleast_expression,
       $.atmost_expression,
       $.exactly_expression,
-      $.not_expression
+      $.not_expression,
+      $.if_expression
     ),
 
     // Resolve true and false as constants only after checking declarations.
@@ -261,12 +262,20 @@ module.exports = grammar({
       ')'
     ),
 
+    if_expression: $ => seq(
+      'if', '(',
+      field('condition', $.expression), ',',
+      field('then_branch', choice($.expression, $.boolean)), ',',
+      field('else_branch', choice($.expression, $.boolean)),
+      ')'
+    ),
+
     argument_list: $ => seq(
       $.expression,
       repeat(seq(',', $.expression))
     ),
 
-    identifier: $ => /[A-Za-z_][A-Za-z0-9_]*/,
+    identifier: $ => choice('if', /[A-Za-z_][A-Za-z0-9_]*/),
 
     number: $ => choice(
       /\d+\.\d+/,  // float (must come first for precedence)

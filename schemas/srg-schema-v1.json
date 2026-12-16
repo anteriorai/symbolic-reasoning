@@ -234,6 +234,9 @@
         },
         {
           "$ref": "#/definitions/ExactlyStrategy"
+        },
+        {
+          "$ref": "#/definitions/IfStrategy"
         }
       ],
       "discriminator": {
@@ -305,6 +308,17 @@
           "description": "Exact number of arguments that must be true",
           "minimum": 0
         }
+      },
+      "additionalProperties": false
+    },
+    "IfStrategy": {
+      "type": "object",
+      "description": "The first argument is the condition. Expression branches follow in order. Literal branches are stored here instead.",
+      "required": ["type"],
+      "properties": {
+        "type": { "type": "string", "const": "IfStrategy", "default": "IfStrategy" },
+        "then_value": { "type": "boolean" },
+        "else_value": { "type": "boolean" }
       },
       "additionalProperties": false
     },

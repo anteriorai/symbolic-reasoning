@@ -15,6 +15,7 @@ from symbolic_reasoning.gen.py.ast import (
     CitationDefinition,
     ExactlyExpression,
     Expression,
+    IfExpression,
     Location,
     NoneExpression,
     NotExpression,
@@ -53,6 +54,13 @@ def _check_aggregator(expression: Expression) -> None:
     if isinstance(node, NotExpression):
         if node.expr is None:
             raise CompilerError("'not' needs an expression", node.loc)
+        return
+    if isinstance(node, IfExpression):
+        if not isinstance(node.condition, Expression) or not all(
+            isinstance(branch, Expression | bool)
+            for branch in (node.then_branch, node.else_branch)
+        ):
+            raise CompilerError("Expected an expression node in if", node.loc)
         return
     if not node.args:
         raise CompilerError("Aggregators require at least one argument", node.loc)
@@ -290,14 +298,23 @@ class _Compiler:
         }
 
     @staticmethod
-    def _expression_key(expression: Expression) -> tuple:
+    def _expression_key(expression: Expression | bool) -> tuple | bool:
         """Compare source expressions without their source locations."""
+        if isinstance(expression, bool):
+            return expression
         _check_aggregator(expression)
         node = expression.root
         if isinstance(node, ReferenceExpression):
             return (node.type, node.id)
         if isinstance(node, NotExpression):
             return (node.type, _Compiler._expression_key(node.expr))
+        if isinstance(node, IfExpression):
+            return (
+                node.type,
+                _Compiler._expression_key(node.condition),
+                _Compiler._expression_key(node.then_branch),
+                _Compiler._expression_key(node.else_branch),
+            )
         return (
             node.type,
             getattr(node, "count", None),
@@ -387,6 +404,18 @@ class _Compiler:
             arguments = [node.expr]
             strategy: dict[str, Any] = {"type": "AllStrategy"}
             truth_value = False
+        elif isinstance(node, IfExpression):
+            truth_value = True
+            strategy = {"type": "IfStrategy"}
+            arguments = [node.condition]
+            for key, branch in (
+                ("then_value", node.then_branch),
+                ("else_value", node.else_branch),
+            ):
+                if isinstance(branch, bool):
+                    strategy[key] = branch
+                else:
+                    arguments.append(branch)
         else:
             arguments = node.args
             truth_value = not isinstance(node, NoneExpression)

@@ -25,6 +25,7 @@
     const s = symbols[id];
     if (s.label || s.name || s.question || s.description) return s.label || s.name || s.question || s.description;
     if (s.type !== "Aggregator") return s.id;
+    if (s.strategy.type === "IfStrategy") return `If ${label(s.argument_ids[0])}`;
     if (s.strategy.type === "AllStrategy") {
       if (!s.truth_value && s.argument_ids.length === 1) return `Not: ${label(s.argument_ids[0])}`;
       return s.truth_value ? "All conditions" : "All conditions are No";
@@ -32,6 +33,7 @@
     return rule(s);
   };
   function rule(symbol) {
+    if (symbol.strategy.type === "IfStrategy") return "IF";
     const names = { AllStrategy: "ALL", AtLeastStrategy: "AT LEAST", AtMostStrategy: "AT MOST", ExactlyStrategy: "EXACTLY" };
     return `${names[symbol.strategy.type]}${symbol.strategy.count === undefined ? "" : ` ${symbol.strategy.count}`} · ${symbol.truth_value ? "Yes" : "No"}`;
   }
@@ -277,8 +279,18 @@
         container.append(badge(f.verdicts[selected]));
       } else if (symbol.type === "Aggregator") {
         container.append(element("h3", "", "Expression"), badge(f.verdicts[selected], "Undecided"));
-        textSection(container, "Rule", `${rule(symbol)}: count arguments whose value is ${symbol.truth_value ? "Yes" : "No"}.`);
-        for (const id of symbol.argument_ids) container.append(answerLink(id));
+        const { strategy, argument_ids: ids } = symbol;
+        if (strategy.type === "IfStrategy") {
+          const branch = (value, id) => value == null ? answerLink(id) : badge(value);
+          container.append(
+            element("h3", "", "Condition"), answerLink(ids[0]),
+            element("h3", "", "When true"), branch(strategy.then_value, ids[1]),
+            element("h3", "", "When false"), branch(strategy.else_value, ids.at(-1))
+          );
+        } else {
+          textSection(container, "Rule", `${rule(symbol)}: count arguments whose value is ${symbol.truth_value ? "Yes" : "No"}.`);
+          for (const id of ids) container.append(answerLink(id));
+        }
       } else {
         textSection(container, "Outcome", symbol.description);
         const reached = f.reached.some(id => graph.nodes[id].item_id === selected);
