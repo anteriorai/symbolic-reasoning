@@ -168,8 +168,8 @@ INVALID_ASTS: list[tuple[str, Callable[[SourceFile], None], str, str]] = [
         "step",
     ),
     (
-        "if(a, a) => o",
-        lambda ast: first_step(ast).root.args.pop(),
+        "if(a, a) => a => o",
+        lambda ast: setattr(first_step(ast).root, "args", last_path(ast).steps[1:]),
         "'if' takes two or three arguments",
         "step",
     ),

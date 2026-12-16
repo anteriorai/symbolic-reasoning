@@ -661,6 +661,14 @@ function parseExpression(node: Node): AST.Expression {
       return { type, args, loc };
     }
 
+    case 'if_expression': {
+      const args = parseArgs(actualNode);
+      if (args.length !== 2 && args.length !== 3) {
+        throw new StructuralError("'if' takes two or three arguments", loc);
+      }
+      return { type: 'if', args, loc };
+    }
+
     // Counted aggregators: atleast(n, ...), atmost(n, ...), exactly(n, ...)
     case 'atleast_expression':
     case 'atmost_expression':

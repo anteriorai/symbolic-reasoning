@@ -3,7 +3,7 @@
 import re
 from graphlib import CycleError, TopologicalSorter
 
-from symbolic_reasoning.gen.py.srg import SRG, Aggregator, Node
+from symbolic_reasoning.gen.py.srg import SRG, Aggregator, IfStrategy, Node
 
 ROOT_ID = "Root"
 _GRAPH_ID_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
@@ -101,6 +101,13 @@ def _validate_symbol_ids(srg: SRG) -> set[str]:
 def _validate_aggregators(srg: SRG, symbols: set[str]) -> None:
     dependencies = {}
     for aggregator_id, aggregator in srg.aggregators.items():
+        if isinstance(aggregator.strategy.root, IfStrategy) and not (
+            aggregator.truth_value and len(aggregator.argument_ids) in (2, 3)
+        ):
+            raise SRGValidationError(
+                f"Aggregator {aggregator_id!r} is an if, which takes two or three "
+                "arguments and a true truth_value"
+            )
         for argument_id in aggregator.argument_ids:
             if argument_id not in symbols:
                 raise SRGValidationError(

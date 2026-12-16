@@ -79,7 +79,7 @@ def asked(
 ) -> tuple[list[str], list[str]]:
     """Solve with fixed answers. Returns the predicates asked, in order, and the outcomes."""
     execution = SRGExecution(srg=srg)
-    predicates = []
+    predicates: list[str] = []
     while request := next_request(execution, coverage):
         ids = [r.predicate.id for r in request.predicate_requests]
         predicates += ids

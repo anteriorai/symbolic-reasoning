@@ -17,6 +17,7 @@ from pydantic import (
 from symbolic_reasoning.errors import ExecutionNotResolvedError
 from symbolic_reasoning.gen.py.srg import (
     Aggregator,
+    IfStrategy,
     Node,
     Outcome,
     Predicate,
@@ -356,7 +357,7 @@ def _next_needed_predicates(
         # returns nothing, so a settled subtree is skipped without a second
         # verdict check - and under REACHABLE it is entered rather than
         # skipped, which is what keeps nested short-circuits from stranding.
-        for arg_id in item.argument_ids:
+        for arg_id in _asked_arguments(execution, item):
             outstanding = _next_needed_predicates(execution, arg_id, coverage)
             if outstanding:
                 return outstanding
@@ -364,6 +365,17 @@ def _next_needed_predicates(
 
     else:  # Root and Outcome hold no predicates
         return []
+
+
+def _asked_arguments(execution: SRGExecution, aggregator: Aggregator) -> Sequence[str]:
+    """An if asks its condition, then only the branch the condition selects."""
+    ids = aggregator.argument_ids
+    if not isinstance(aggregator.strategy.root, IfStrategy):
+        return ids
+    is_met = evaluate_symbol(execution, ids[0])
+    if is_met is None:
+        return ids[:1]
+    return ids[:2] if is_met else [ids[0], *ids[2:]]
 
 
 def _outcome_paths(

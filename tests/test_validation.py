@@ -227,9 +227,7 @@ def test_aggregator_over_an_outcome_or_root_rejected_on_load(
     )
 
 
-@pytest.mark.parametrize(
-    "truth_value,arguments", [(True, 1), (True, 4), (False, 2)]
-)
+@pytest.mark.parametrize("truth_value,arguments", [(True, 1), (True, 4), (False, 2)])
 def test_malformed_if_rejected_on_load(truth_value: bool, arguments: int) -> None:
     graph = SRGBuilder()
     condition = graph.add_predicate("Condition")

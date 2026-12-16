@@ -30,6 +30,7 @@
     return rule(s);
   };
   function rule(symbol) {
+    if (symbol.strategy.type === "IfStrategy") return "IF";
     const names = { AllStrategy: "ALL", AtLeastStrategy: "AT LEAST", AtMostStrategy: "AT MOST", ExactlyStrategy: "EXACTLY" };
     return `${names[symbol.strategy.type]}${symbol.strategy.count === undefined ? "" : ` ${symbol.strategy.count}`} · ${symbol.truth_value ? "Yes" : "No"}`;
   }
@@ -273,7 +274,9 @@
         }
       } else if (symbol.type === "Aggregator") {
         container.append(element("h3", "", "Expression"), badge(f.verdicts[selected], "Undecided"));
-        textSection(container, "Rule", `${rule(symbol)}: count arguments whose value is ${symbol.truth_value ? "Yes" : "No"}.`);
+        textSection(container, "Rule", symbol.strategy.type === "IfStrategy"
+          ? "IF: the first argument selects the second when Yes, otherwise the third, or Yes without one."
+          : `${rule(symbol)}: count arguments whose value is ${symbol.truth_value ? "Yes" : "No"}.`);
         for (const id of symbol.argument_ids) container.append(answerLink(id));
       } else {
         textSection(container, "Outcome", symbol.description);

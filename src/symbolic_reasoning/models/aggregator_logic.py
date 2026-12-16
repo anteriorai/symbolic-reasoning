@@ -4,6 +4,7 @@ from symbolic_reasoning.gen.py.srg import (
     AtLeastStrategy,
     AtMostStrategy,
     ExactlyStrategy,
+    IfStrategy,
     Strategy,
 )
 
@@ -30,6 +31,14 @@ def evaluate_strategy(
         TypeError: If strategy type is unknown
     """
     root = strategy.root
+
+    if isinstance(root, IfStrategy):
+        condition = evaluations[0]
+        if condition is None:
+            return None
+        if condition:
+            return evaluations[1]
+        return evaluations[2] if len(evaluations) == 3 else True
 
     true_count = evaluations.count(True)
     none_count = evaluations.count(None)
@@ -87,5 +96,7 @@ def get_aggregator_label(aggregator: Aggregator) -> str:
         return f"AtMost{strategy.count}{truth_suffix}"
     elif isinstance(strategy, ExactlyStrategy):
         return f"Exactly{strategy.count}{truth_suffix}"
+    elif isinstance(strategy, IfStrategy):
+        return f"If{truth_suffix}"
     else:
         raise TypeError(f"Unknown strategy type: {type(strategy)}")

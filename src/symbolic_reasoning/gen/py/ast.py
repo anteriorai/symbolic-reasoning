@@ -289,6 +289,19 @@ class ExactlyExpression(BaseModel):
     loc: Location
 
 
+class IfExpression(BaseModel):
+    """
+    if(condition, then) or if(condition, then, else) expression
+    """
+
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    type: Literal['if']
+    args: list[Expression]
+    loc: Location
+
+
 class NotExpression(BaseModel):
     """
     not(expr) expression
@@ -364,6 +377,7 @@ class Expression(
         | AtMostExpression
         | ExactlyExpression
         | NotExpression
+        | IfExpression
     ]
 ):
     root: (
@@ -375,6 +389,7 @@ class Expression(
         | AtMostExpression
         | ExactlyExpression
         | NotExpression
+        | IfExpression
     ) = Field(..., description='Expression types in SRG language')
 
 
@@ -405,6 +420,7 @@ NoneExpression.model_rebuild()
 AtLeastExpression.model_rebuild()
 AtMostExpression.model_rebuild()
 ExactlyExpression.model_rebuild()
+IfExpression.model_rebuild()
 NotExpression.model_rebuild()
 AggregatorDefinition.model_rebuild()
 Path.model_rebuild()
