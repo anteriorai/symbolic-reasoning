@@ -254,10 +254,10 @@ define basic: all(is_adult, has_insurance)
             (number)))))))
 
 ==================
-Coverage on an aggregator
+Short-circuit on an aggregator
 ==================
 
-define ready: all(paid, stocked) coverage: reachable
+define ready: all(paid, stocked) short_circuit: false
 
 ---
 
@@ -270,4 +270,5 @@ define ready: all(paid, stocked) coverage: reachable
           (expression
             (reference (identifier)))
           (expression
-            (reference (identifier))))))))
+            (reference (identifier))))
+        short_circuit: (boolean)))))

@@ -191,7 +191,7 @@
           "$ref": "#/definitions/Strategy",
           "description": "The aggregation strategy to apply"
         },
-        "coverage": { "type": "string", "enum": ["minimal", "reachable"] },
+        "short_circuit": { "type": "boolean" },
         "argument_ids": {
           "type": "array",
           "description": "IDs of child predicates or aggregators",

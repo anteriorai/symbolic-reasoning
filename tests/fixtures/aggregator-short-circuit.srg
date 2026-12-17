@@ -4,9 +4,9 @@ predicate paid: "Has the order been paid for?"
 predicate stocked: "Is the item in stock?"
 
 define packaging_required: any(fragile, oversized)
-    coverage: minimal
+    short_circuit: true
 define order_requirements: all(paid, stocked)
-    coverage: reachable
+    short_circuit: false
 
 outcome hold: "Hold the order"
 path check: packaging_required => order_requirements !=> hold

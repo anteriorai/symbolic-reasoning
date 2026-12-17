@@ -316,7 +316,7 @@ class _Compiler:
         return (
             node.type,
             getattr(node, "count", None),
-            node.coverage,
+            node.short_circuit,
             tuple(_Compiler._expression_key(arg) for arg in node.args),
         )
 
@@ -399,7 +399,7 @@ class _Compiler:
             return item_id
 
         _check_aggregator(expression)
-        coverage = None
+        short_circuit = None
         if isinstance(node, NotExpression):
             arguments = [node.expr]
             strategy: dict[str, Any] = {"type": "AllStrategy"}
@@ -410,7 +410,7 @@ class _Compiler:
             arguments = [node.condition, node.then_branch, node.else_branch]
         else:
             arguments = node.args
-            coverage = node.coverage
+            short_circuit = node.short_circuit
             truth_value = not isinstance(node, NoneExpression)
             if isinstance(node, AllExpression | NoneExpression):
                 strategy = {"type": "AllStrategy"}
@@ -436,7 +436,7 @@ class _Compiler:
             doc,
             citation_ids,
             properties,
-            coverage=coverage,
+            short_circuit=short_circuit,
         )
 
     def _create_aggregator(
@@ -451,7 +451,7 @@ class _Compiler:
         citation_ids: list[str] | None,
         properties: dict[str, Any] | None,
         *,
-        coverage: str | None,
+        short_circuit: bool | None,
     ) -> str:
         if not argument_ids:
             raise CompilerError("Aggregators require at least one argument")
@@ -464,8 +464,8 @@ class _Compiler:
             "strategy": strategy,
             "argument_ids": argument_ids,
         }
-        if coverage is not None:
-            value["coverage"] = coverage
+        if short_circuit is not None:
+            value["short_circuit"] = short_circuit
         if label:
             value["label"] = label
         if doc:

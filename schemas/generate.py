@@ -34,10 +34,10 @@ def generate_pydantic_models(
     if not init_file.exists():
         init_file.write_text('"""Generated Pydantic models from JSON Schema."""\n')
 
-    coverage_models = {
-        name: "symbolic_reasoning.gen.base.OptionalCoverageModel"
+    short_circuit_models = {
+        name: "symbolic_reasoning.gen.base.OptionalShortCircuitModel"
         for name, definition in json.loads(schema_path.read_text())["definitions"].items()
-        if "coverage" in definition.get("properties", {})
+        if "short_circuit" in definition.get("properties", {})
     }
 
     # Run datamodel-codegen
@@ -63,9 +63,7 @@ def generate_pydantic_models(
                 "--use-union-operator",
                 "--field-constraints",
                 "--base-class-map",
-                json.dumps(coverage_models),
-                "--enum-field-as-literal",
-                "all",
+                json.dumps(short_circuit_models),
                 "--snake-case-field",
                 *(
                     ["--enable-faux-immutability", "--use-generic-container-types"]

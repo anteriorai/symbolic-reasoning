@@ -6,9 +6,7 @@
   "outcome"
   "define"
   "policy_context"
-  "coverage"
-  "minimal"
-  "reachable"
+  "short_circuit"
   "true"
   "false"
 ] @keyword

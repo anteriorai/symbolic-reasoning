@@ -789,12 +789,12 @@
       "type": "SYMBOL",
       "name": "identifier"
     },
-    "_coverage": {
+    "_short_circuit": {
       "type": "SEQ",
       "members": [
         {
           "type": "STRING",
-          "value": "coverage"
+          "value": "short_circuit"
         },
         {
           "type": "STRING",
@@ -802,19 +802,10 @@
         },
         {
           "type": "FIELD",
-          "name": "coverage",
+          "name": "short_circuit",
           "content": {
-            "type": "CHOICE",
-            "members": [
-              {
-                "type": "STRING",
-                "value": "minimal"
-              },
-              {
-                "type": "STRING",
-                "value": "reachable"
-              }
-            ]
+            "type": "SYMBOL",
+            "name": "boolean"
           }
         }
       ]
@@ -843,7 +834,7 @@
           "members": [
             {
               "type": "SYMBOL",
-              "name": "_coverage"
+              "name": "_short_circuit"
             },
             {
               "type": "BLANK"
@@ -876,7 +867,7 @@
           "members": [
             {
               "type": "SYMBOL",
-              "name": "_coverage"
+              "name": "_short_circuit"
             },
             {
               "type": "BLANK"
@@ -909,7 +900,7 @@
           "members": [
             {
               "type": "SYMBOL",
-              "name": "_coverage"
+              "name": "_short_circuit"
             },
             {
               "type": "BLANK"
@@ -954,7 +945,7 @@
           "members": [
             {
               "type": "SYMBOL",
-              "name": "_coverage"
+              "name": "_short_circuit"
             },
             {
               "type": "BLANK"
@@ -999,7 +990,7 @@
           "members": [
             {
               "type": "SYMBOL",
-              "name": "_coverage"
+              "name": "_short_circuit"
             },
             {
               "type": "BLANK"
@@ -1044,7 +1035,7 @@
           "members": [
             {
               "type": "SYMBOL",
-              "name": "_coverage"
+              "name": "_short_circuit"
             },
             {
               "type": "BLANK"

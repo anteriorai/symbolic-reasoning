@@ -5,12 +5,12 @@ import { AGGREGATOR_ID_PATTERN, NODE_ID_PATTERN } from '@anteriorai/srg-types';
 // Keys each AST node type may carry, as in schemas/srg-ast-v1.json (a test keeps them equal).
 export const AST_KEYS: Record<string, readonly string[]> = {
   reference: ['type', 'id', 'loc'],
-  all: ['type', 'args', 'coverage', 'loc'],
-  any: ['type', 'args', 'coverage', 'loc'],
-  none: ['type', 'args', 'coverage', 'loc'],
-  atleast: ['type', 'count', 'args', 'coverage', 'loc'],
-  atmost: ['type', 'count', 'args', 'coverage', 'loc'],
-  exactly: ['type', 'count', 'args', 'coverage', 'loc'],
+  all: ['type', 'args', 'short_circuit', 'loc'],
+  any: ['type', 'args', 'short_circuit', 'loc'],
+  none: ['type', 'args', 'short_circuit', 'loc'],
+  atleast: ['type', 'count', 'args', 'short_circuit', 'loc'],
+  atmost: ['type', 'count', 'args', 'short_circuit', 'loc'],
+  exactly: ['type', 'count', 'args', 'short_circuit', 'loc'],
   not: ['type', 'expr', 'loc'],
   if: ['type', 'condition', 'then_branch', 'else_branch', 'loc'],
   predicate_definition: ['type', 'id', 'question', 'context', 'label', 'doc', 'citation_refs', 'properties', 'loc'],
@@ -79,8 +79,8 @@ function checkShape(node: unknown, expression: boolean, parentLoc: AST.Location,
   }
   const key = unknownKey(node, AST_KEYS[type]);
   if (key !== undefined) throw new CompilerError(`Unknown key '${key}' on ${type}`, loc);
-  if (node.coverage !== undefined && node.coverage !== 'minimal' && node.coverage !== 'reachable') {
-    throw new CompilerError('Expected minimal or reachable', loc);
+  if (node.short_circuit !== undefined && typeof node.short_circuit !== 'boolean') {
+    throw new CompilerError('Expected true or false', loc);
   }
   checkNested(loc, 'loc', type, loc);
   checkNested(node.outcome_ref, 'outcome_ref', type, loc);
@@ -333,7 +333,7 @@ class Compiler {
     strategy: SRG.Strategy;
     truthValue: boolean;
     argumentIds: string[];
-    coverage?: SRG.Aggregator['coverage'];
+    shortCircuit?: boolean;
     name?: string;
     label?: string;
     doc?: string;
@@ -360,7 +360,7 @@ class Compiler {
       truth_value: truthValue,
       strategy: strategy,
       argument_ids: argumentIds as [string, ...string[]],
-      ...(options.coverage && { coverage: options.coverage }),
+      ...(options.shortCircuit !== undefined && { short_circuit: options.shortCircuit }),
       ...(label && { label }),
       ...(doc && { doc }),
       ...(citation_ids && citation_ids.length > 0 && { citation_ids }),
@@ -467,7 +467,7 @@ class Compiler {
           strategy,
           truthValue,
           argumentIds,
-          coverage: expr.coverage,
+          shortCircuit: expr.short_circuit,
           name,
           label,
           doc,
@@ -499,7 +499,7 @@ class Compiler {
           strategy,
           truthValue: true, // atleast/atmost/exactly always use positive logic
           argumentIds,
-          coverage: expr.coverage,
+          shortCircuit: expr.short_circuit,
           name,
           label,
           doc,
@@ -553,7 +553,7 @@ class Compiler {
       return [expr.type, this.expressionKey(expr.condition),
         this.expressionKey(expr.then_branch), this.expressionKey(expr.else_branch)];
     }
-    return [expr.type, 'count' in expr ? expr.count : null, expr.coverage,
+    return [expr.type, 'count' in expr ? expr.count : null, expr.short_circuit,
       expr.args.map(arg => this.expressionKey(arg))];
   }
 

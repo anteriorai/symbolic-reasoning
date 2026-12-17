@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from typing import Any, ClassVar, Literal
+from typing import Any, ClassVar
 
 from symbolic_reasoning.gen.py.ast import (
     AggregatorDefinition,
@@ -473,7 +473,7 @@ class _Parser:
             self._expect("COMMA", "Expected ',' after aggregator count")
         arguments = self._expressions()
         self._expect("RPAREN", "Expected ')' after aggregator arguments")
-        coverage = self._coverage()
+        short_circuit = self.short_circuit()
         location = Location(start=identifier.loc.start, end=self._previous().loc.end)
         if count is not None:
             count_value = int(count.text)
@@ -485,7 +485,7 @@ class _Parser:
                         type="atleast",
                         count=count_value,
                         args=arguments,
-                        coverage=coverage,
+                        short_circuit=short_circuit,
                         loc=location,
                     )
                 )
@@ -499,7 +499,7 @@ class _Parser:
                         type="atmost",
                         count=count_value,
                         args=arguments,
-                        coverage=coverage,
+                        short_circuit=short_circuit,
                         loc=location,
                     )
                 )
@@ -508,7 +508,7 @@ class _Parser:
                     type="exactly",
                     count=count_value,
                     args=arguments,
-                    coverage=coverage,
+                    short_circuit=short_circuit,
                     loc=location,
                 )
             )
@@ -516,32 +516,36 @@ class _Parser:
         if identifier.text == "all":
             return Expression(
                 root=AllExpression(
-                    type="all", args=arguments, coverage=coverage, loc=location
+                    type="all",
+                    args=arguments,
+                    short_circuit=short_circuit,
+                    loc=location,
                 )
             )
         if identifier.text == "any":
             return Expression(
                 root=AnyExpression(
-                    type="any", args=arguments, coverage=coverage, loc=location
+                    type="any",
+                    args=arguments,
+                    short_circuit=short_circuit,
+                    loc=location,
                 )
             )
         return Expression(
             root=NoneExpression(
-                type="none", args=arguments, coverage=coverage, loc=location
+                type="none", args=arguments, short_circuit=short_circuit, loc=location
             )
         )
 
-    def _coverage(self) -> Literal["minimal", "reachable"] | None:
-        if not self._at("IDENT") or self._peek().text != "coverage":
+    def short_circuit(self) -> bool | None:
+        if not self._at("IDENT") or self._peek().text != "short_circuit":
             return None
         self._advance()
-        self._expect("COLON", "Expected ':' after coverage")
-        mode = self._identifier("Expected a coverage mode")
-        if mode.text == "minimal":
-            return "minimal"
-        if mode.text == "reachable":
-            return "reachable"
-        raise StructuralError("Expected minimal or reachable", mode.loc)
+        self._expect("COLON", "Expected ':' after short_circuit")
+        value = self._identifier("Expected true or false")
+        if value.text not in {"true", "false"}:
+            raise StructuralError("Expected true or false", value.loc)
+        return value.text == "true"
 
     def _expressions(self) -> list[Expression]:
         if self._at("RPAREN"):

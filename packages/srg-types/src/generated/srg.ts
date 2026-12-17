@@ -129,7 +129,7 @@ export interface Aggregator {
    * The aggregation strategy to apply
    */
   strategy: AllStrategy | AtLeastStrategy | AtMostStrategy | ExactlyStrategy | IfStrategy;
-  coverage?: 'minimal' | 'reachable';
+  short_circuit?: boolean;
   /**
    * IDs of child predicates or aggregators
    *

@@ -266,7 +266,7 @@ def _ready_predicates_with_contexts(
     """Map each predicate ready to be answered to the known facts that apply to it.
 
     The decision frontier always uses minimal coverage without overrides.
-    When collecting answers, each aggregator can override the global mode.
+    When collecting answers, an aggregator's ``short_circuit`` overrides it.
 
     Discover reachable nodes once, retaining incoming edges at convergence.
     Propagate context in topological order so longer paths contribute before
@@ -364,8 +364,9 @@ def _next_needed_predicates(
             execution, item.item_id, coverage, verdicts, use_overrides=use_overrides
         )
     if isinstance(item, Function):
-        override = item.aggregator.coverage
-        mode = override if use_overrides and override else coverage
+        short_circuit = item.aggregator.short_circuit
+        if short_circuit is None or not use_overrides:
+            short_circuit = coverage == Coverage.MINIMAL
         needed: dict[str, list[Predicate]] = {}
 
         def settled(argument: str) -> bool | None:
@@ -378,7 +379,7 @@ def _next_needed_predicates(
             needed[argument] = _next_needed_predicates(
                 execution, argument, coverage, verdicts, use_overrides=use_overrides
             )
-            if needed[argument] and mode == Coverage.REACHABLE:
+            if needed[argument] and not short_circuit:
                 return needed[argument]
         if item.verdict(settled) is None:
             return next((pending for pending in needed.values() if pending), [])

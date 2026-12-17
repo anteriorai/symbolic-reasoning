@@ -13,7 +13,7 @@ from __future__ import annotations
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, RootModel
-from symbolic_reasoning.gen.base import OptionalCoverageModel
+from symbolic_reasoning.gen.base import OptionalShortCircuitModel
 
 
 class Position(BaseModel):
@@ -203,7 +203,7 @@ class SourceFile(BaseModel):
     )
 
 
-class AllExpression(OptionalCoverageModel):
+class AllExpression(OptionalShortCircuitModel):
     """
     all(arg1, arg2, ...) expression
     """
@@ -212,12 +212,12 @@ class AllExpression(OptionalCoverageModel):
         extra='forbid',
     )
     type: Literal['all']
-    coverage: Literal['minimal', 'reachable'] | None = None
+    short_circuit: bool | None = None
     args: list[Expression]
     loc: Location
 
 
-class AnyExpression(OptionalCoverageModel):
+class AnyExpression(OptionalShortCircuitModel):
     """
     any(arg1, arg2, ...) expression
     """
@@ -226,12 +226,12 @@ class AnyExpression(OptionalCoverageModel):
         extra='forbid',
     )
     type: Literal['any']
-    coverage: Literal['minimal', 'reachable'] | None = None
+    short_circuit: bool | None = None
     args: list[Expression]
     loc: Location
 
 
-class NoneExpression(OptionalCoverageModel):
+class NoneExpression(OptionalShortCircuitModel):
     """
     none(arg1, arg2, ...) expression
     """
@@ -240,12 +240,12 @@ class NoneExpression(OptionalCoverageModel):
         extra='forbid',
     )
     type: Literal['none']
-    coverage: Literal['minimal', 'reachable'] | None = None
+    short_circuit: bool | None = None
     args: list[Expression]
     loc: Location
 
 
-class AtLeastExpression(OptionalCoverageModel):
+class AtLeastExpression(OptionalShortCircuitModel):
     """
     atleast(count, arg1, arg2, ...) expression
     """
@@ -257,12 +257,12 @@ class AtLeastExpression(OptionalCoverageModel):
     count: int = Field(
         ..., description='Minimum number of arguments that must be true', ge=1
     )
-    coverage: Literal['minimal', 'reachable'] | None = None
+    short_circuit: bool | None = None
     args: list[Expression]
     loc: Location
 
 
-class AtMostExpression(OptionalCoverageModel):
+class AtMostExpression(OptionalShortCircuitModel):
     """
     atmost(count, arg1, arg2, ...) expression
     """
@@ -274,12 +274,12 @@ class AtMostExpression(OptionalCoverageModel):
     count: int = Field(
         ..., description='Maximum number of arguments that can be true', ge=0
     )
-    coverage: Literal['minimal', 'reachable'] | None = None
+    short_circuit: bool | None = None
     args: list[Expression]
     loc: Location
 
 
-class ExactlyExpression(OptionalCoverageModel):
+class ExactlyExpression(OptionalShortCircuitModel):
     """
     exactly(count, arg1, arg2, ...) expression
     """
@@ -291,7 +291,7 @@ class ExactlyExpression(OptionalCoverageModel):
     count: int = Field(
         ..., description='Exact number of arguments that must be true', ge=0
     )
-    coverage: Literal['minimal', 'reachable'] | None = None
+    short_circuit: bool | None = None
     args: list[Expression]
     loc: Location
 

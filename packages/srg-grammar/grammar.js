@@ -207,8 +207,8 @@ module.exports = grammar({
     // Resolve true and false as constants only after checking declarations.
     reference: $ => $.identifier,
 
-    _coverage: $ => seq(
-      'coverage', ':', field('coverage', choice('minimal', 'reachable'))
+    _short_circuit: $ => seq(
+      'short_circuit', ':', field('short_circuit', $.boolean)
     ),
 
     all_expression: $ => seq(
@@ -216,7 +216,7 @@ module.exports = grammar({
       '(',
       $.argument_list,
       ')',
-      optional($._coverage)
+      optional($._short_circuit)
     ),
 
     any_expression: $ => seq(
@@ -224,7 +224,7 @@ module.exports = grammar({
       '(',
       $.argument_list,
       ')',
-      optional($._coverage)
+      optional($._short_circuit)
     ),
 
     none_expression: $ => seq(
@@ -232,7 +232,7 @@ module.exports = grammar({
       '(',
       $.argument_list,
       ')',
-      optional($._coverage)
+      optional($._short_circuit)
     ),
 
     atleast_expression: $ => seq(
@@ -242,7 +242,7 @@ module.exports = grammar({
       ',',
       $.argument_list,
       ')',
-      optional($._coverage)
+      optional($._short_circuit)
     ),
 
     atmost_expression: $ => seq(
@@ -252,7 +252,7 @@ module.exports = grammar({
       ',',
       $.argument_list,
       ')',
-      optional($._coverage)
+      optional($._short_circuit)
     ),
 
     exactly_expression: $ => seq(
@@ -262,7 +262,7 @@ module.exports = grammar({
       ',',
       $.argument_list,
       ')',
-      optional($._coverage)
+      optional($._short_circuit)
     ),
 
     not_expression: $ => seq(
