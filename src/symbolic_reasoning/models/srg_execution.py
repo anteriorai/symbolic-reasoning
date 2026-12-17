@@ -16,6 +16,7 @@ from pydantic import (
 
 from symbolic_reasoning.errors import ExecutionNotResolvedError
 from symbolic_reasoning.gen.py.srg import (
+    Aggregator,
     Node,
     Outcome,
     Predicate,
@@ -23,7 +24,7 @@ from symbolic_reasoning.gen.py.srg import (
 )
 from symbolic_reasoning.validation import BOOLEAN_VALUES
 
-from .aggregator_logic import Evaluate, Function, as_function
+from .aggregator_logic import Evaluate, evaluate_strategy, live_arguments
 from .srg import ROOT_ID, SRG
 
 
@@ -118,14 +119,13 @@ class SRGExecution(BaseModel):
 
 def _item(
     srg: SRG, item_id: str
-) -> Predicate | Function | Outcome | Node | Root | None:
+) -> Predicate | Aggregator | Outcome | Node | Root | None:
     """The symbol or node with this ID; Root is its own symbol."""
     if item_id == ROOT_ID:
         return Root()
-    if aggregator := srg.aggregators.get(item_id):
-        return as_function(aggregator)
     return (
         srg.predicates.get(item_id)
+        or srg.aggregators.get(item_id)
         or srg.outcomes.get(item_id)
         or srg.nodes.get(item_id)
     )
@@ -155,8 +155,8 @@ def _predicates_under(srg: SRG, item_id: str, evaluate: Evaluate) -> list[Predic
         item = _item(srg, item_id)
         if isinstance(item, Predicate):
             predicates.append(item)
-        elif isinstance(item, Function):
-            for argument_id in item.arguments(evaluate):
+        elif isinstance(item, Aggregator):
+            for _, argument_id in live_arguments(item, evaluate):
                 collect(argument_id)
         elif isinstance(item, Node):
             collect(item.item_id)
@@ -225,10 +225,14 @@ def _evaluate_symbol(
     elif isinstance(symbol, Predicate):
         answer = execution.answers.get(symbol.id)
         verdict = answer.is_met if answer is not None else None
-    elif isinstance(symbol, Function):
-        verdict = symbol.verdict(
-            lambda symbol_id: _evaluate_symbol(execution, symbol_id, verdicts)
-        )
+    elif isinstance(symbol, Aggregator):
+        values: list[bool | None] = [None] * len(symbol.argument_ids)
+        for index, argument in live_arguments(
+            symbol, lambda key: _evaluate_symbol(execution, key, verdicts)
+        ):
+            value = _evaluate_symbol(execution, argument, verdicts)
+            values[index] = value if value is None or symbol.truth_value else not value
+        verdict = evaluate_strategy(symbol.strategy, values)
     elif isinstance(symbol, Outcome):
         # Terminal: no edge condition matches None, so a walk stops here.
         verdict = None
@@ -355,14 +359,14 @@ def _next_needed_predicates(
         return [] if item.id in execution.answers else [item]
     if isinstance(item, Node):
         return _next_needed_predicates(execution, item.item_id, coverage, verdicts)
-    if isinstance(item, Function):
+    if isinstance(item, Aggregator):
         if (
             coverage == Coverage.MINIMAL
             and _evaluate_symbol(execution, item_id, verdicts) is not None
         ):
             return []
-        for argument in item.arguments(
-            lambda symbol_id: _evaluate_symbol(execution, symbol_id, verdicts)
+        for _, argument in live_arguments(
+            item, lambda key: _evaluate_symbol(execution, key, verdicts)
         ):
             pending = _next_needed_predicates(execution, argument, coverage, verdicts)
             if pending:

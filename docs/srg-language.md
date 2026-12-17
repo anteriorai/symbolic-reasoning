@@ -106,6 +106,8 @@ A predicate or define named `true` or `false` takes precedence throughout the fi
 
 Both coverage modes decide the condition first, even if the branches already agree. Only the selected branch contributes questions, answers in the oracle context and trace steps. A separate use of the same predicate still counts. For example, `all(if(fragile, packed, true), packed)` still asks about packaging when the item is sturdy.
 
+Existing policies need no edits. If your policy uses `true` as a constant, you can rewrite `any(not(fragile), all(fragile, packed))` as `if(fragile, packed, true)`. Both rules give the same decision. With `Coverage.REACHABLE`, the first asks about packaging for every item and the second asks only for fragile items.
+
 ## Properties
 
 | Property   | Value                 | Allowed on |
