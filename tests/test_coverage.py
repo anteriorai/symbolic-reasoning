@@ -458,3 +458,20 @@ def test_conditional_cannot_set_ask_all_in_graph_json() -> None:
     choice["ask_all"] = False
     with pytest.raises(ValueError, match="cannot set ask_all"):
         SRG.model_validate(data)
+
+
+@pytest.mark.parametrize("coverage", list(Coverage))
+def test_shared_expressions_are_walked_once(coverage: Coverage) -> None:
+    """Thirty levels is 31 items but 2**30 root-to-leaf paths."""
+    builder = SRGBuilder()
+    leaf = builder.add_predicate("Leaf")
+    top = leaf
+    for _ in range(30):
+        top = builder.add_aggregator(AllStrategy(), True, [top, top])
+    node = builder.add_node(top)
+    builder.add_edge("Root", node)
+    builder.add_edge(node, builder.add_node(builder.add_outcome("Done")))
+
+    request = next_request(SRGExecution(srg=builder.build()), coverage)
+    assert request is not None
+    assert [q.predicate.id for q in request.predicate_requests] == [leaf]
