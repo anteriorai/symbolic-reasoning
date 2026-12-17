@@ -24,7 +24,7 @@ from symbolic_reasoning.gen.py.srg import (
 )
 from symbolic_reasoning.validation import BOOLEAN_VALUES
 
-from .aggregator_logic import evaluate_strategy
+from .aggregator_logic import Evaluate, evaluate_strategy, live_arguments
 from .srg import ROOT_ID, SRG
 
 
@@ -32,13 +32,17 @@ class Coverage(str, Enum):
     """How much of the graph a solve answers."""
 
     MINIMAL = "minimal"
-    """Only what deciding the outcome requires, stopping at each short-circuit."""
+    """Only what deciding the outcome requires, stopping at each short-circuit.
+
+    An ``if`` checks its condition first, even when both branches agree.
+    """
 
     REACHABLE = "reachable"
     """Every predicate the answers lead to, verdict-changing or not.
 
     Never one behind a branch the answers do not take, so it cannot reach an
-    outcome a ``MINIMAL`` solve would not.
+    outcome a ``MINIMAL`` solve would not. Both modes follow only the selected
+    branch of an ``if``.
     """
 
     # TODO: COMPLETE - every predicate in the graph, including those behind
@@ -139,8 +143,8 @@ def _targets(srg: SRG, node_id: str) -> list[tuple[str, bool]]:
     )
 
 
-def _predicates_under(srg: SRG, item_id: str) -> list[Predicate]:
-    """Every distinct predicate under an item, depth first in argument order."""
+def _predicates_under(srg: SRG, item_id: str, evaluate: Evaluate) -> list[Predicate]:
+    """Every distinct predicate a solve follows under an item, in argument order."""
     predicates: list[Predicate] = []
     seen: set[str] = set()
 
@@ -152,7 +156,7 @@ def _predicates_under(srg: SRG, item_id: str) -> list[Predicate]:
         if isinstance(item, Predicate):
             predicates.append(item)
         elif isinstance(item, Aggregator):
-            for argument_id in item.argument_ids:
+            for _, argument_id in live_arguments(item, evaluate):
                 collect(argument_id)
         elif isinstance(item, Node):
             collect(item.item_id)
@@ -222,14 +226,13 @@ def _evaluate_symbol(
         answer = execution.answers.get(symbol.id)
         verdict = answer.is_met if answer is not None else None
     elif isinstance(symbol, Aggregator):
-        evaluations = [
-            _evaluate_symbol(execution, arg, verdicts) for arg in symbol.argument_ids
-        ]
-        effective: list[bool | None] = [
-            (e if symbol.truth_value else not e) if e is not None else None
-            for e in evaluations
-        ]
-        verdict = evaluate_strategy(symbol.strategy, effective)
+        values: list[bool | None] = [None] * len(symbol.argument_ids)
+        for index, argument in live_arguments(
+            symbol, lambda key: _evaluate_symbol(execution, key, verdicts)
+        ):
+            value = _evaluate_symbol(execution, argument, verdicts)
+            values[index] = value if value is None or symbol.truth_value else not value
+        verdict = evaluate_strategy(symbol.strategy, values)
     elif isinstance(symbol, Outcome):
         # Terminal: no edge condition matches None, so a walk stops here.
         verdict = None
@@ -281,7 +284,7 @@ def _ready_predicates_with_contexts(
 
     while queue:
         node_id = queue.popleft()
-        needed = _next_needed_predicates(execution, node_id, coverage)
+        needed = _next_needed_predicates(execution, node_id, coverage, verdicts)
         if needed:
             pending[node_id] = needed
             continue
@@ -298,7 +301,9 @@ def _ready_predicates_with_contexts(
         context: dict[str, None] = {}
         for parent_id in parents[node_id]:
             context.update(contexts[parent_id])
-        context.update((p.id, None) for p in _answered_predicates(execution, node_id))
+        context.update(
+            (p.id, None) for p in _answered_predicates(execution, node_id, verdicts)
+        )
         contexts[node_id] = context
 
     ready: dict[str, dict[str, None]] = {}
@@ -329,7 +334,10 @@ def _require_resolved(execution: SRGExecution) -> None:
 
 
 def _next_needed_predicates(
-    execution: SRGExecution, item_id: str, coverage: Coverage = Coverage.MINIMAL
+    execution: SRGExecution,
+    item_id: str,
+    coverage: Coverage = Coverage.MINIMAL,
+    verdicts: dict[str, bool | None] | None = None,
 ) -> list[Predicate]:
     """
     The predicate(s) outstanding for an item under this coverage.
@@ -337,36 +345,33 @@ def _next_needed_predicates(
     Arguments are walked in order and one predicate is returned at a time, so
     a solve is equally sequential under any coverage. ``MINIMAL`` stops as soon
     as the verdict is determined; ``REACHABLE`` continues until the subtree has
-    no unanswered predicate left.
+    no unanswered predicate left on the selected branches.
 
     A node id answers for the item it wraps.
     """
     # Accept the enum or its value; anything else is an error, not REACHABLE.
     coverage = Coverage(coverage)
+    if verdicts is None:
+        verdicts = {}
     item = _item(execution.srg, item_id)
 
     if isinstance(item, Predicate):
         return [] if item.id in execution.answers else [item]
-
-    elif isinstance(item, Node):
-        return _next_needed_predicates(execution, item.item_id, coverage)
-
-    elif isinstance(item, Aggregator):
-        stop_at_verdict = coverage == Coverage.MINIMAL
-        if stop_at_verdict and evaluate_symbol(execution, item.id) is not None:
+    if isinstance(item, Node):
+        return _next_needed_predicates(execution, item.item_id, coverage, verdicts)
+    if isinstance(item, Aggregator):
+        if (
+            coverage == Coverage.MINIMAL
+            and _evaluate_symbol(execution, item_id, verdicts) is not None
+        ):
             return []
-        # The first argument with anything left. An argument needing nothing
-        # returns nothing, so a settled subtree is skipped without a second
-        # verdict check - and under REACHABLE it is entered rather than
-        # skipped, which is what keeps nested short-circuits from stranding.
-        for arg_id in item.argument_ids:
-            outstanding = _next_needed_predicates(execution, arg_id, coverage)
-            if outstanding:
-                return outstanding
-        return []
-
-    else:  # Root and Outcome hold no predicates
-        return []
+        for _, argument in live_arguments(
+            item, lambda key: _evaluate_symbol(execution, key, verdicts)
+        ):
+            pending = _next_needed_predicates(execution, argument, coverage, verdicts)
+            if pending:
+                return pending
+    return []
 
 
 def _outcome_paths(
@@ -477,17 +482,22 @@ def _all_distinct_paths(
     return paths
 
 
-def _answered_predicates(execution: SRGExecution, item_id: str) -> list[Predicate]:
-    """
-    Every answered predicate in this item's subtree, in argument order.
-
-    Reports what was answered, not what mattered - which predicates to answer
-    is the solver's concern. Carrying no strategy or count logic, it cannot
-    drift from :func:`evaluate_strategy`. Unanswered predicates are absent.
-    """
+def _answered_predicates(
+    execution: SRGExecution,
+    item_id: str,
+    verdicts: dict[str, bool | None] | None = None,
+) -> list[Predicate]:
+    """Every answered predicate in the active subtree, in argument order."""
+    if not execution.answers:
+        return []
+    cache = {} if verdicts is None else verdicts
     return [
         predicate
-        for predicate in _predicates_under(execution.srg, item_id)
+        for predicate in _predicates_under(
+            execution.srg,
+            item_id,
+            lambda symbol_id: _evaluate_symbol(execution, symbol_id, cache),
+        )
         if predicate.id in execution.answers
     ]
 

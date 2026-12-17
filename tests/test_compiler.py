@@ -308,6 +308,7 @@ ROOT_PLACEMENTS = {
     "a => root => y": "can only start a path",
     "all(root, a) => y": "can only start a path",
     "not(root) => y": "can only start a path",
+    "if(a, true, root) => y": "can only start a path",
     "d => y": "can only start a path",
     "root !=> a => y": "never takes a false edge",
 }
@@ -424,6 +425,11 @@ path two: root => c => b => x
         ("any(a, b)", [False, True, True, True]),
         ("none(a, b)", [True, False, False, False]),
         ("not(a)", [True, True, False, False]),
+        ("if(a, b, true)", [True, True, False, True]),
+        ("if(a, b, false)", [False, False, False, True]),
+        ("if(a, false, b)", [False, True, False, False]),
+        ("if(a, true, false)", [False, False, True, True]),
+        ("if(a, b, not(b))", [True, False, False, True]),
         ("atleast(2, a, b)", [False, False, False, True]),
         ("atleast(3, a, b)", [False, False, False, False]),
         ("atmost(1, a, b)", [True, True, True, False]),
@@ -541,6 +547,7 @@ def test_a_carriage_return_policy_compiles_the_same_from_a_file(tmp_path: Path) 
 
 DEFINE_CYCLES = {
     "define d: all(a, d)": "d -> d",
+    "define d: if(a, false, d)": "d -> d",
     "define d: all(a, e)\ndefine e: not(d)": "d -> e -> d",
     "define d: any(a, all(a, e))\ndefine e: f\ndefine f: all(d)": "d -> e -> f -> d",
 }

@@ -72,7 +72,7 @@ A request lists the predicates ready to answer, the `policy_context`, and for ea
 
 ## Coverage
 
-`start_execution` takes a `coverage`, `minimal` by default, which the execution keeps. `minimal` asks only what deciding the outcome requires. `reachable` also finishes the requirements on every reached branch, for a complete record; it can take more rounds, and `outcomes` can arrive while questions remain. See [Coverage](python-guide.md#coverage).
+`start_execution` takes a `coverage`, `minimal` by default, which the execution keeps. `minimal` asks only what deciding the outcome requires. `reachable` also finishes the requirements on every reached branch, for a complete record; it can take more rounds, and `outcomes` can arrive while questions remain. Both modes follow only the selected branch of an `if`. See [Coverage](python-guide.md#coverage).
 
 ## Read the decision
 

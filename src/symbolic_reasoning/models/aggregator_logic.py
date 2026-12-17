@@ -1,11 +1,37 @@
+from collections.abc import Callable, Iterator
+
 from symbolic_reasoning.gen.py.srg import (
     Aggregator,
     AllStrategy,
     AtLeastStrategy,
     AtMostStrategy,
     ExactlyStrategy,
+    IfStrategy,
     Strategy,
 )
+
+type Evaluate = Callable[[str], bool | None]
+
+
+def _branch_index(condition: bool | None) -> int | None:
+    if condition is None:
+        return None
+    return 1 if condition else 2
+
+
+def live_arguments(
+    aggregator: Aggregator, evaluate: Evaluate
+) -> Iterator[tuple[int, str]]:
+    """Yield each active argument with its original position in the strategy."""
+    arguments = aggregator.argument_ids
+    if not isinstance(aggregator.strategy.root, IfStrategy):
+        yield from enumerate(arguments)
+        return
+
+    yield 0, arguments[0]
+    branch = _branch_index(evaluate(arguments[0]))
+    if branch is not None:
+        yield branch, arguments[branch]
 
 
 def evaluate_strategy(
@@ -27,9 +53,17 @@ def evaluate_strategy(
         True/False if the result is determined, None if more data is needed
 
     Raises:
+        ValueError: If a conditional has the wrong number of evaluations
         TypeError: If strategy type is unknown
     """
     root = strategy.root
+    if isinstance(root, IfStrategy):
+        if len(evaluations) != 3:
+            raise ValueError(
+                f"IfStrategy expects 3 evaluations, got {len(evaluations)}"
+            )
+        branch = _branch_index(evaluations[0])
+        return evaluations[branch] if branch is not None else None
 
     true_count = evaluations.count(True)
     none_count = evaluations.count(None)
@@ -79,6 +113,8 @@ def get_aggregator_label(aggregator: Aggregator) -> str:
     """
     truth_suffix = "True" if aggregator.truth_value else "False"
     strategy = aggregator.strategy.root
+    if isinstance(strategy, IfStrategy):
+        return "If"
     if isinstance(strategy, AllStrategy):
         return f"All{truth_suffix}"
     elif isinstance(strategy, AtLeastStrategy):

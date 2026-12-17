@@ -1,0 +1,17 @@
+predicate paid: "Has the order been paid for?"
+predicate stocked: "Is the item in stock?"
+predicate fragile: "Is the item fragile?"
+predicate oversized: "Is it oversized?"
+predicate packed: "Was protective packaging used?"
+predicate collect: "Will the customer collect the order?"
+predicate pickup_ready: "Is the collection point ready?"
+predicate courier_ready: "Is a courier booked?"
+
+define packaging: if(any(fragile, oversized), packed, true)
+define handoff: if(collect, pickup_ready, courier_ready)
+define ready: all(paid, stocked, packaging, handoff)
+
+outcome release: "Release the order"
+outcome hold: "Hold the order"
+path dispatch: ready => release
+path wait: ready !=> hold

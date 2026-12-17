@@ -234,6 +234,9 @@
         },
         {
           "$ref": "#/definitions/ExactlyStrategy"
+        },
+        {
+          "$ref": "#/definitions/IfStrategy"
         }
       ],
       "discriminator": {
@@ -305,6 +308,15 @@
           "description": "Exact number of arguments that must be true",
           "minimum": 0
         }
+      },
+      "additionalProperties": false
+    },
+    "IfStrategy": {
+      "type": "object",
+      "description": "Three ordered arguments give the condition, the result when true and the result when false.",
+      "required": ["type"],
+      "properties": {
+        "type": { "type": "string", "const": "IfStrategy", "default": "IfStrategy" }
       },
       "additionalProperties": false
     },

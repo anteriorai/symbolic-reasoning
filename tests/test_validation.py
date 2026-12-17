@@ -273,3 +273,16 @@ def test_graph_cycles_rejected(connected: bool, cycle_length: int) -> None:
     assert len(cycle) == cycle_length + 1
     edges = {(edge.source, edge.target) for edge in graph.edges.values()}
     assert all(pair in edges for pair in pairwise(cycle))
+
+
+@pytest.mark.parametrize(
+    ("positive", "error"),
+    [(True, "expects 3 argument(s), got 1"), (False, "requires truth_value=True")],
+)
+def test_if_strategy_shape(
+    graph_with_symbols: SRG, positive: bool, error: str
+) -> None:
+    payload = graph_with_symbols.model_dump(mode="json")
+    agg = payload["aggregators"]["A1"]
+    agg.update(strategy={"type": "IfStrategy"}, truth_value=positive)
+    assert_rejected(payload, f"Aggregator 'A1' with IfStrategy {error}")

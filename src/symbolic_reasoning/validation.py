@@ -3,7 +3,7 @@
 import re
 from graphlib import CycleError, TopologicalSorter
 
-from symbolic_reasoning.gen.py.srg import SRG, Aggregator, Node
+from symbolic_reasoning.gen.py.srg import SRG, Aggregator, IfStrategy, Node
 
 ROOT_ID = "Root"
 # These IDs cannot collide with user identifiers.
@@ -103,6 +103,17 @@ def _validate_symbol_ids(srg: SRG) -> set[str]:
 def _validate_aggregators(srg: SRG, symbols: set[str]) -> None:
     dependencies = {}
     for aggregator_id, aggregator in srg.aggregators.items():
+        strategy = aggregator.strategy.root
+        if isinstance(strategy, IfStrategy):
+            if not aggregator.truth_value:
+                raise SRGValidationError(
+                    f"Aggregator {aggregator_id!r} with IfStrategy requires truth_value=True"
+                )
+            if len(aggregator.argument_ids) != 3:
+                raise SRGValidationError(
+                    f"Aggregator {aggregator_id!r} with IfStrategy expects 3 "
+                    f"argument(s), got {len(aggregator.argument_ids)}"
+                )
         for argument_id in aggregator.argument_ids:
             if argument_id not in symbols:
                 raise SRGValidationError(
