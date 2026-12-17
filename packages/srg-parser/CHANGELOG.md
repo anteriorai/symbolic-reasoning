@@ -1,5 +1,12 @@
 # @anteriorai/srg-parser
 
+## 0.8.0
+
+### Patch Changes
+
+- Updated dependencies [ed58773]
+  - @anteriorai/srg-grammar@0.8.0
+
 ## 0.7.0
 
 ### Minor Changes
