@@ -1,4 +1,5 @@
-from collections.abc import Sequence
+from collections.abc import Callable, Iterator, Sequence
+from dataclasses import dataclass
 
 from symbolic_reasoning.gen.py.srg import (
     Aggregator,
@@ -16,6 +17,59 @@ def if_branch[T](condition: bool | None, arguments: Sequence[T]) -> T | None:
     if condition is None:
         return None
     return arguments[1] if condition else arguments[2]
+
+
+type Evaluate = Callable[[str], bool | None]
+
+
+@dataclass(frozen=True, slots=True)
+class AggregatorFunction:
+    """A counting aggregator: every argument, combined by its strategy."""
+
+    aggregator: Aggregator
+
+    def arguments(self, evaluate: Evaluate) -> Iterator[str]:
+        yield from self.aggregator.argument_ids
+
+    def verdict(self, evaluate: Evaluate) -> bool | None:
+        values = [evaluate(argument) for argument in self.aggregator.argument_ids]
+        if not self.aggregator.truth_value:
+            values = [None if value is None else not value for value in values]
+        return evaluate_strategy(self.aggregator.strategy, values)
+
+
+@dataclass(frozen=True, slots=True)
+class IfFunction:
+    """An if: its condition, then only the branch the condition selects."""
+
+    aggregator: Aggregator
+
+    def arguments(self, evaluate: Evaluate) -> Iterator[str]:
+        yield self.aggregator.argument_ids[0]
+        if branch := self.branch(evaluate):
+            yield branch
+
+    def verdict(self, evaluate: Evaluate) -> bool | None:
+        branch = self.branch(evaluate)
+        return evaluate(branch) if branch else None
+
+    def branch(self, evaluate: Evaluate) -> str | None:
+        arguments = self.aggregator.argument_ids
+        return if_branch(evaluate(arguments[0]), arguments)
+
+
+Function = AggregatorFunction | IfFunction
+"""An aggregator as the solver sees it: which arguments to follow, and its verdict.
+
+``arguments`` is lazy, so a later argument is chosen only once the solver has
+finished with the earlier ones.
+"""
+
+
+def as_function(aggregator: Aggregator) -> Function:
+    if isinstance(aggregator.strategy.root, IfStrategy):
+        return IfFunction(aggregator)
+    return AggregatorFunction(aggregator)
 
 
 def evaluate_strategy(
