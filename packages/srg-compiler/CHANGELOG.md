@@ -1,5 +1,16 @@
 # @anteriorai/srg-compiler
 
+## 0.8.0
+
+### Minor Changes
+
+- ed58773: Allow `true` and `false` in SRG expressions while preserving existing references to predicates and defines with those names.
+
+### Patch Changes
+
+- @anteriorai/srg-parser@0.8.0
+- @anteriorai/srg-types@0.8.0
+
 ## 0.7.0
 
 ### Minor Changes

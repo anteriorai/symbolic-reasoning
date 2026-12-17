@@ -1,5 +1,11 @@
 # @anteriorai/srg-grammar
 
+## 0.8.0
+
+### Minor Changes
+
+- ed58773: Allow `true` and `false` in SRG expressions while preserving existing references to predicates and defines with those names.
+
 ## 0.7.0
 
 ### Minor Changes
