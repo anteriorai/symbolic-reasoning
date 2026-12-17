@@ -1,4 +1,5 @@
 ---
+"@anteriorai/srg-grammar": minor
 "@anteriorai/srg-compiler": minor
 ---
 
