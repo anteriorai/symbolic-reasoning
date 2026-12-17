@@ -6,6 +6,8 @@ from graphlib import CycleError, TopologicalSorter
 from symbolic_reasoning.gen.py.srg import SRG, Aggregator, Node
 
 ROOT_ID = "Root"
+# These IDs cannot collide with user identifiers.
+BOOLEAN_VALUES = {"@true": True, "@false": False}
 _GRAPH_ID_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
     re.compile(pattern)
     for model in (Aggregator, Node)
@@ -27,9 +29,9 @@ def validate_srg(srg: SRG) -> None:
     """Raise ``SRGValidationError`` for invalid roots, symbols, references, or cycles.
 
     Check both aggregator dependencies and graph edges, including disconnected
-    components. Nodes must reference a predicate, aggregator, outcome, or Root,
+    components. Nodes must reference a predicate, aggregator, constant, outcome, or Root,
     and only the Root node may reference Root; aggregator arguments must
-    reference a predicate or aggregator, since an outcome or Root is never
+    reference a predicate, constant or aggregator, since an outcome or Root is never
     decided. Edge endpoints must reference graph nodes.
     Each predicate, aggregator, outcome, and node is stored under its own ID.
     Predicate, aggregator, and outcome keys must be unique across those stores
@@ -95,7 +97,7 @@ def _validate_symbol_ids(srg: SRG) -> set[str]:
                 )
             owners[symbol_id] = name
 
-    return set(owners)
+    return set(owners).union(BOOLEAN_VALUES)
 
 
 def _validate_aggregators(srg: SRG, symbols: set[str]) -> None:

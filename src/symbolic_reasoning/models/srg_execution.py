@@ -22,6 +22,7 @@ from symbolic_reasoning.gen.py.srg import (
     Predicate,
     Root,
 )
+from symbolic_reasoning.validation import BOOLEAN_VALUES
 
 from .aggregator_logic import evaluate_strategy
 from .srg import ROOT_ID, SRG
@@ -207,6 +208,8 @@ def _evaluate_symbol(
     ``verdicts`` is a parameter, not state: it is only sound while ``answers``
     cannot change.
     """
+    if symbol_id in BOOLEAN_VALUES:
+        return BOOLEAN_VALUES[symbol_id]
     if symbol_id in verdicts:
         return verdicts[symbol_id]
 

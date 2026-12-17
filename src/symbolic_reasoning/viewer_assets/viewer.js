@@ -4,6 +4,8 @@
   const data = JSON.parse($("history-data").textContent);
   const graph = data.graph;
   const symbols = { ...graph.predicates, ...graph.aggregators, ...graph.outcomes,
+    "@true": { id: "@true", type: "Constant", label: "true" },
+    "@false": { id: "@false", type: "Constant", label: "false" },
     Root: { id: "Root", type: "Root", label: "Start" } };
   let step = 0;
   let answers = data.initial_answers;
@@ -271,6 +273,8 @@
         textSection(container, "Guidance", symbol.context);
         if (answer) {
         }
+      } else if (symbol.type === "Constant") {
+        container.append(badge(f.verdicts[selected]));
       } else if (symbol.type === "Aggregator") {
         container.append(element("h3", "", "Expression"), badge(f.verdicts[selected], "Undecided"));
         textSection(container, "Rule", `${rule(symbol)}: count arguments whose value is ${symbol.truth_value ? "Yes" : "No"}.`);

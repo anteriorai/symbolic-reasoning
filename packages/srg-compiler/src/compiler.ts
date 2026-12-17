@@ -32,6 +32,9 @@ export const NESTED_KEYS: Record<string, readonly string[]> = {
 
 const EXPRESSION_TYPES = new Set(['reference', 'all', 'any', 'none', 'atleast', 'atmost', 'exactly', 'not']);
 
+// These IDs cannot collide with user identifiers.
+const BOOLEAN_VALUES = new Set(['@true', '@false']);
+
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
@@ -417,6 +420,8 @@ class Compiler {
           return itemId;
         }
 
+        const constant = `@${expr.id}`;
+        if (BOOLEAN_VALUES.has(constant)) return constant;
         throw new CompilerError(
           `Reference '${expr.id}' not found (not a predicate or named aggregator)`,
           expr.loc

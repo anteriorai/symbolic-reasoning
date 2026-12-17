@@ -27,6 +27,7 @@ from symbolic_reasoning.gen.py.srg import (
     Strategy,
 )
 from symbolic_reasoning.validation import (
+    BOOLEAN_VALUES,
     ROOT_ID,
     SRGValidationError,
     is_graph_id,
@@ -432,7 +433,7 @@ class SRGBuilder(SRGSchema):
 
     def _has_registered_symbol(self, item_id: str) -> bool:
         """Return whether an ID refers to a registered symbol."""
-        return any(
+        return item_id in BOOLEAN_VALUES or any(
             item_id in store
             for store in (self.predicates, self.aggregators, self.outcomes)
         )

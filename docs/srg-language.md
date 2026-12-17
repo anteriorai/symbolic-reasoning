@@ -84,7 +84,14 @@ atmost(1, a, b, c)    # at most 1 true
 exactly(2, a, b, c)   # exactly 2 true
 ```
 
-Arguments are predicates, defines or nested expressions, and are asked in order; see [How questions are asked](#how-questions-are-asked).
+Expressions can contain predicates, defines, nested expressions and the Boolean constants `true` and `false`. Constants never request an answer or add a trace step. See [How questions are asked](#how-questions-are-asked).
+
+```srg
+define available: any(false, true)
+define ready: all(paid, available, not(false))
+```
+
+A predicate or define named `true` or `false` takes precedence throughout the file, even before its declaration. In metadata, Boolean values keep their usual meaning.
 
 ## Properties
 
