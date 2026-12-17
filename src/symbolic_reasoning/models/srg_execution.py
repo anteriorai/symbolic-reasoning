@@ -3,7 +3,6 @@ from __future__ import annotations
 from collections import deque
 from collections.abc import Mapping, Sequence
 from enum import Enum
-from functools import cache
 from graphlib import TopologicalSorter
 from typing import final
 
@@ -354,38 +353,36 @@ def _next_needed_predicates(
     """
     # Accept the enum or its value; anything else is an error, not REACHABLE.
     coverage = Coverage(coverage)
-    known = {} if verdicts is None else verdicts
+    if verdicts is None:
+        verdicts = {}
+    item = _item(execution.srg, item_id)
 
-    def settled(symbol_id: str) -> bool | None:
-        # A child still gathering answers cannot settle its parent yet.
-        return (
-            None if visit(symbol_id) else _evaluate_symbol(execution, symbol_id, known)
+    if isinstance(item, Predicate):
+        return [] if item.id in execution.answers else [item]
+    if isinstance(item, Node):
+        return _next_needed_predicates(
+            execution, item.item_id, coverage, verdicts, use_overrides=use_overrides
         )
+    if isinstance(item, Function):
+        override = item.aggregator.coverage
+        mode = override if use_overrides and override else coverage
+        needed: dict[str, list[Predicate]] = {}
 
-    @cache
-    def visit(key: str) -> Predicate | None:
-        item = _item(execution.srg, key)
-        if isinstance(item, Predicate):
-            return None if item.id in execution.answers else item
-        if isinstance(item, Node):
-            return visit(item.item_id)
-        if isinstance(item, Function):
-            override = item.aggregator.coverage
-            mode = override if use_overrides and override else coverage
-            first = None
-            for argument in item.arguments(settled):
-                if pending := visit(argument):
-                    if mode == Coverage.REACHABLE:
-                        return pending
-                    first = first or pending
-            verdict = item.verdict(settled)
-            if verdict is None:
-                return first
-            known[key] = verdict
-        return None
+        def settled(argument: str) -> bool | None:
+            # A child still gathering answers cannot settle its parent yet.
+            if needed[argument]:
+                return None
+            return _evaluate_symbol(execution, argument, verdicts)
 
-    question = visit(item_id)
-    return [question] if question else []
+        for argument in item.arguments(settled):
+            needed[argument] = _next_needed_predicates(
+                execution, argument, coverage, verdicts, use_overrides=use_overrides
+            )
+            if needed[argument] and mode == Coverage.REACHABLE:
+                return needed[argument]
+        if item.verdict(settled) is None:
+            return next((pending for pending in needed.values() if pending), [])
+    return []
 
 
 def _outcome_paths(
