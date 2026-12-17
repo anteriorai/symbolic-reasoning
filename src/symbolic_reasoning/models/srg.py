@@ -36,13 +36,6 @@ from symbolic_reasoning.validation import (
 )
 
 
-def _argument_key(aggregator: Aggregator) -> tuple[str, ...]:
-    ids = aggregator.argument_ids
-    return tuple(
-        ids if isinstance(aggregator.strategy.root, IfStrategy) else sorted(ids)
-    )
-
-
 class SRG(SRGSchema):
     """
     A validated, read-only reasoning graph.
@@ -114,7 +107,7 @@ class SRG(SRGSchema):
                 agg.name != other_agg.name
                 or str(agg.strategy) != str(other_agg.strategy)
                 or agg.truth_value != other_agg.truth_value
-                or _argument_key(agg) != _argument_key(other_agg)
+                or tuple(agg.argument_ids) != tuple(other_agg.argument_ids)
             ):
                 return False
 
@@ -162,7 +155,7 @@ class SRG(SRGSchema):
                     agg.name,
                     str(agg.strategy),
                     agg.truth_value,
-                    _argument_key(agg),
+                    tuple(agg.argument_ids),
                 )
                 for agg_id, agg in self.aggregators.items()
             )

@@ -183,9 +183,13 @@ def test_every_assignment_of_independent_and_conditional_checks(
             assert set(execution.answers) <= active
 
 
-def test_only_if_changes_graph_identity_when_arguments_swap() -> None:
-    assert graph("if(c, t, e)") != graph("if(c, e, t)")
-    assert len({graph("all(t, e)"), graph("all(e, t)")}) == 1
+@pytest.mark.parametrize(
+    ("left", "right"),
+    [("if(c, t, e)", "if(c, e, t)"), ("all(t, e)", "all(e, t)")],
+)
+def test_argument_order_is_part_of_graph_identity(left: str, right: str) -> None:
+    first, second = graph(left), graph(right)
+    assert (first == second, len({first, second})) == (False, 2)
 
 
 def test_builder_labels_a_conditional_without_a_verdict() -> None:
