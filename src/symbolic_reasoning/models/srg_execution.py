@@ -3,7 +3,6 @@ from __future__ import annotations
 from collections import deque
 from collections.abc import Mapping, Sequence
 from enum import Enum
-from functools import cache
 from graphlib import TopologicalSorter
 from typing import final
 
@@ -363,14 +362,14 @@ def _next_needed_predicates(
     # Accept the enum or its value; anything else is an error, not REACHABLE.
     coverage = Coverage(coverage)
     known = {} if verdicts is None else verdicts
+    questions: dict[str, Predicate | None] = {}
 
     def settled(symbol_id: str) -> bool | None:
         # A child still gathering answers cannot settle its parent yet.
-        return (
-            None if visit(symbol_id) else _evaluate_symbol(execution, symbol_id, known)
-        )
+        if questions[symbol_id]:
+            return None
+        return _evaluate_symbol(execution, symbol_id, known)
 
-    @cache
     def visit(key: str) -> Predicate | None:
         item = _item(execution.srg, key)
         if isinstance(item, Predicate):
@@ -384,11 +383,14 @@ def _next_needed_predicates(
             first = None
             values: list[bool | None] = [None] * len(item.argument_ids)
             for index, argument in live_arguments(item, settled):
-                if pending := visit(argument):
+                if argument not in questions:
+                    questions[argument] = visit(argument)
+                if pending := questions[argument]:
                     if ask_all:
                         return pending
                     first = first or pending
-                values[index] = settled(argument)
+                else:
+                    values[index] = _evaluate_symbol(execution, argument, known)
             verdict = _aggregate(item, values)
             if verdict is None:
                 return first

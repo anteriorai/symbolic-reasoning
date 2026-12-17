@@ -461,17 +461,22 @@ def test_conditional_cannot_set_ask_all_in_graph_json() -> None:
 
 
 @pytest.mark.parametrize("coverage", list(Coverage))
-def test_shared_expressions_are_walked_once(coverage: Coverage) -> None:
-    """Thirty levels is 31 items but 2**30 root-to-leaf paths."""
+@pytest.mark.parametrize(("depth", "width"), [(30, 2), (600, 1)])
+def test_next_request_finds_the_leaf_in_shared_and_deep_expressions(
+    coverage: Coverage, depth: int, width: int
+) -> None:
     builder = SRGBuilder()
     leaf = builder.add_predicate("Leaf")
     top = leaf
-    for _ in range(30):
-        top = builder.add_aggregator(AllStrategy(), True, [top, top])
+    for _ in range(depth):
+        top = builder.add_aggregator(AllStrategy(), True, [top] * width)
     node = builder.add_node(top)
     builder.add_edge("Root", node)
     builder.add_edge(node, builder.add_node(builder.add_outcome("Done")))
 
-    request = next_request(SRGExecution(srg=builder.build()), coverage)
+    execution = SRGExecution(srg=builder.build())
+    request = next_request(execution, coverage)
     assert request is not None
     assert [q.predicate.id for q in request.predicate_requests] == [leaf]
+    answered = apply_answers(execution, {leaf: Answer(is_met=True, reasoning="Given")})
+    assert next_request(answered, coverage) is None
