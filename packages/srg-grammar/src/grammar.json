@@ -789,12 +789,12 @@
       "type": "SYMBOL",
       "name": "identifier"
     },
-    "_short_circuit": {
+    "_ask_all": {
       "type": "SEQ",
       "members": [
         {
           "type": "STRING",
-          "value": "short_circuit"
+          "value": "ask_all"
         },
         {
           "type": "STRING",
@@ -802,7 +802,7 @@
         },
         {
           "type": "FIELD",
-          "name": "short_circuit",
+          "name": "ask_all",
           "content": {
             "type": "SYMBOL",
             "name": "boolean"
@@ -834,7 +834,7 @@
           "members": [
             {
               "type": "SYMBOL",
-              "name": "_short_circuit"
+              "name": "_ask_all"
             },
             {
               "type": "BLANK"
@@ -867,7 +867,7 @@
           "members": [
             {
               "type": "SYMBOL",
-              "name": "_short_circuit"
+              "name": "_ask_all"
             },
             {
               "type": "BLANK"
@@ -900,7 +900,7 @@
           "members": [
             {
               "type": "SYMBOL",
-              "name": "_short_circuit"
+              "name": "_ask_all"
             },
             {
               "type": "BLANK"
@@ -945,7 +945,7 @@
           "members": [
             {
               "type": "SYMBOL",
-              "name": "_short_circuit"
+              "name": "_ask_all"
             },
             {
               "type": "BLANK"
@@ -990,7 +990,7 @@
           "members": [
             {
               "type": "SYMBOL",
-              "name": "_short_circuit"
+              "name": "_ask_all"
             },
             {
               "type": "BLANK"
@@ -1035,7 +1035,7 @@
           "members": [
             {
               "type": "SYMBOL",
-              "name": "_short_circuit"
+              "name": "_ask_all"
             },
             {
               "type": "BLANK"

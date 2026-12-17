@@ -168,6 +168,12 @@ INVALID_ASTS: list[tuple[str, Callable[[SourceFile], None], str, str]] = [
         "step",
     ),
     (
+        "all(a) => o",
+        lambda ast: setattr(first_step(ast).root, "ask_all", "yes"),
+        "Expected true or false",
+        "step",
+    ),
+    (
         "if(a, true, false) => o",
         lambda ast: setattr(first_step(ast).root, "else_branch", None),
         "Expected an expression node in if",

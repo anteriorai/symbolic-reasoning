@@ -51,7 +51,7 @@
     "type": "all_expression",
     "named": true,
     "fields": {
-      "short_circuit": {
+      "ask_all": {
         "multiple": false,
         "required": false,
         "types": [
@@ -77,7 +77,7 @@
     "type": "any_expression",
     "named": true,
     "fields": {
-      "short_circuit": {
+      "ask_all": {
         "multiple": false,
         "required": false,
         "types": [
@@ -118,22 +118,22 @@
     "type": "atleast_expression",
     "named": true,
     "fields": {
+      "ask_all": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "boolean",
+            "named": true
+          }
+        ]
+      },
       "count": {
         "multiple": false,
         "required": true,
         "types": [
           {
             "type": "integer",
-            "named": true
-          }
-        ]
-      },
-      "short_circuit": {
-        "multiple": false,
-        "required": false,
-        "types": [
-          {
-            "type": "boolean",
             "named": true
           }
         ]
@@ -154,22 +154,22 @@
     "type": "atmost_expression",
     "named": true,
     "fields": {
+      "ask_all": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "boolean",
+            "named": true
+          }
+        ]
+      },
       "count": {
         "multiple": false,
         "required": true,
         "types": [
           {
             "type": "integer",
-            "named": true
-          }
-        ]
-      },
-      "short_circuit": {
-        "multiple": false,
-        "required": false,
-        "types": [
-          {
-            "type": "boolean",
             "named": true
           }
         ]
@@ -295,22 +295,22 @@
     "type": "exactly_expression",
     "named": true,
     "fields": {
+      "ask_all": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "boolean",
+            "named": true
+          }
+        ]
+      },
       "count": {
         "multiple": false,
         "required": true,
         "types": [
           {
             "type": "integer",
-            "named": true
-          }
-        ]
-      },
-      "short_circuit": {
-        "multiple": false,
-        "required": false,
-        "types": [
-          {
-            "type": "boolean",
             "named": true
           }
         ]
@@ -455,7 +455,7 @@
     "type": "none_expression",
     "named": true,
     "fields": {
-      "short_circuit": {
+      "ask_all": {
         "multiple": false,
         "required": false,
         "types": [
@@ -889,6 +889,10 @@
     "named": false
   },
   {
+    "type": "ask_all",
+    "named": false
+  },
+  {
     "type": "atleast",
     "named": false
   },
@@ -967,10 +971,6 @@
   },
   {
     "type": "predicate",
-    "named": false
-  },
-  {
-    "type": "short_circuit",
     "named": false
   },
   {

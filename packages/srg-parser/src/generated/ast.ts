@@ -225,7 +225,7 @@ export interface ReferenceExpression {
  */
 export interface AllExpression {
   type: 'all';
-  short_circuit?: boolean;
+  ask_all?: boolean;
   args: Expression[];
   loc: Location;
 }
@@ -237,7 +237,7 @@ export interface AllExpression {
  */
 export interface AnyExpression {
   type: 'any';
-  short_circuit?: boolean;
+  ask_all?: boolean;
   args: Expression[];
   loc: Location;
 }
@@ -249,7 +249,7 @@ export interface AnyExpression {
  */
 export interface NoneExpression {
   type: 'none';
-  short_circuit?: boolean;
+  ask_all?: boolean;
   args: Expression[];
   loc: Location;
 }
@@ -265,7 +265,7 @@ export interface AtLeastExpression {
    * Minimum number of arguments that must be true
    */
   count: number;
-  short_circuit?: boolean;
+  ask_all?: boolean;
   args: Expression[];
   loc: Location;
 }
@@ -281,7 +281,7 @@ export interface AtMostExpression {
    * Maximum number of arguments that can be true
    */
   count: number;
-  short_circuit?: boolean;
+  ask_all?: boolean;
   args: Expression[];
   loc: Location;
 }
@@ -297,7 +297,7 @@ export interface ExactlyExpression {
    * Exact number of arguments that must be true
    */
   count: number;
-  short_circuit?: boolean;
+  ask_all?: boolean;
   args: Expression[];
   loc: Location;
 }

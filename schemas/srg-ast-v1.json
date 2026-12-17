@@ -120,7 +120,7 @@
           "type": "string",
           "const": "all"
         },
-        "short_circuit": { "type": "boolean" },
+        "ask_all": { "type": "boolean" },
         "args": {
           "type": "array",
           "items": {
@@ -146,7 +146,7 @@
           "type": "string",
           "const": "any"
         },
-        "short_circuit": { "type": "boolean" },
+        "ask_all": { "type": "boolean" },
         "args": {
           "type": "array",
           "items": {
@@ -172,7 +172,7 @@
           "type": "string",
           "const": "none"
         },
-        "short_circuit": { "type": "boolean" },
+        "ask_all": { "type": "boolean" },
         "args": {
           "type": "array",
           "items": {
@@ -204,7 +204,7 @@
           "description": "Minimum number of arguments that must be true",
           "minimum": 1
         },
-        "short_circuit": { "type": "boolean" },
+        "ask_all": { "type": "boolean" },
         "args": {
           "type": "array",
           "items": {
@@ -236,7 +236,7 @@
           "description": "Maximum number of arguments that can be true",
           "minimum": 0
         },
-        "short_circuit": { "type": "boolean" },
+        "ask_all": { "type": "boolean" },
         "args": {
           "type": "array",
           "items": {
@@ -268,7 +268,7 @@
           "description": "Exact number of arguments that must be true",
           "minimum": 0
         },
-        "short_circuit": { "type": "boolean" },
+        "ask_all": { "type": "boolean" },
         "args": {
           "type": "array",
           "items": {

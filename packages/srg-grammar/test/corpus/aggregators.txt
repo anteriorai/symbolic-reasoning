@@ -254,10 +254,10 @@ define basic: all(is_adult, has_insurance)
             (number)))))))
 
 ==================
-Short-circuit on an aggregator
+Ask every argument of an aggregator
 ==================
 
-define ready: all(paid, stocked) short_circuit: false
+define ready: all(paid, stocked) ask_all: true
 
 ---
 
@@ -271,4 +271,4 @@ define ready: all(paid, stocked) short_circuit: false
             (reference (identifier)))
           (expression
             (reference (identifier))))
-        short_circuit: (boolean)))))
+        ask_all: (boolean)))))

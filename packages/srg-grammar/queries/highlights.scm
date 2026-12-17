@@ -6,7 +6,7 @@
   "outcome"
   "define"
   "policy_context"
-  "short_circuit"
+  "ask_all"
   "true"
   "false"
 ] @keyword

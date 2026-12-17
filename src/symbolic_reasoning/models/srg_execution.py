@@ -29,7 +29,7 @@ from .srg import ROOT_ID, SRG
 
 
 class Coverage(str, Enum):
-    """How much of the graph a solve answers."""
+    """How much a solve asks of each aggregator without an explicit ``ask_all``."""
 
     MINIMAL = "minimal"
     """Only what deciding the outcome requires, stopping at each short-circuit.
@@ -203,6 +203,12 @@ def evaluate_symbol(execution: SRGExecution, symbol_id: str) -> bool | None:
     return _evaluate_symbol(execution, symbol_id, {})
 
 
+def _aggregate(aggregator: Aggregator, values: list[bool | None]) -> bool | None:
+    if not aggregator.truth_value:
+        values = [None if value is None else not value for value in values]
+    return evaluate_strategy(aggregator.strategy, values)
+
+
 def _evaluate_symbol(
     execution: SRGExecution, symbol_id: str, verdicts: dict[str, bool | None]
 ) -> bool | None:
@@ -230,9 +236,8 @@ def _evaluate_symbol(
         for index, argument in live_arguments(
             symbol, lambda key: _evaluate_symbol(execution, key, verdicts)
         ):
-            value = _evaluate_symbol(execution, argument, verdicts)
-            values[index] = value if value is None or symbol.truth_value else not value
-        verdict = evaluate_strategy(symbol.strategy, values)
+            values[index] = _evaluate_symbol(execution, argument, verdicts)
+        verdict = _aggregate(symbol, values)
     elif isinstance(symbol, Outcome):
         # Terminal: no edge condition matches None, so a walk stops here.
         verdict = None
@@ -270,7 +275,7 @@ def _ready_predicates_with_contexts(
     """Map each predicate ready to be answered to the known facts that apply to it.
 
     The decision frontier always uses minimal coverage without overrides.
-    When collecting answers, an aggregator's ``short_circuit`` overrides it.
+    When collecting answers, an aggregator's ``ask_all`` overrides it.
 
     Discover reachable nodes once, retaining incoming edges at convergence.
     Propagate context in topological order so longer paths contribute before
@@ -348,10 +353,9 @@ def _next_needed_predicates(
     """
     The predicate(s) outstanding for an item under this coverage.
 
-    Arguments are walked in order and one predicate is returned at a time, so
-    a solve is equally sequential under any coverage. ``MINIMAL`` stops as soon
-    as the verdict is determined; ``REACHABLE`` continues until the subtree has
-    no unanswered predicate left on the selected branches.
+    Visit arguments in order and return one predicate at a time. Each
+    aggregator chooses whether to keep asking after its verdict is known.
+    Its children make that choice independently using the same coverage.
 
     A node id answers for the item it wraps.
     """
@@ -368,9 +372,9 @@ def _next_needed_predicates(
             execution, item.item_id, coverage, verdicts, use_overrides=use_overrides
         )
     if isinstance(item, Aggregator):
-        short_circuit = item.short_circuit
-        if short_circuit is None or not use_overrides:
-            short_circuit = coverage == Coverage.MINIMAL
+        ask_all = item.ask_all
+        if ask_all is None or not use_overrides:
+            ask_all = coverage == Coverage.REACHABLE
         needed: dict[str, list[Predicate]] = {}
 
         def settled(argument: str) -> bool | None:
@@ -384,11 +388,10 @@ def _next_needed_predicates(
             needed[argument] = _next_needed_predicates(
                 execution, argument, coverage, verdicts, use_overrides=use_overrides
             )
-            if needed[argument] and not short_circuit:
+            if needed[argument] and ask_all:
                 return needed[argument]
-            value = settled(argument)
-            values[index] = value if value is None or item.truth_value else not value
-        if evaluate_strategy(item.strategy, values) is None:
+            values[index] = settled(argument)
+        if _aggregate(item, values) is None:
             return next((pending for pending in needed.values() if pending), [])
     return []
 

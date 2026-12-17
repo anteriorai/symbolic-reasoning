@@ -473,7 +473,7 @@ class _Parser:
             self._expect("COMMA", "Expected ',' after aggregator count")
         arguments = self._expressions()
         self._expect("RPAREN", "Expected ')' after aggregator arguments")
-        short_circuit = self.short_circuit()
+        ask_all = self._ask_all()
         location = Location(start=identifier.loc.start, end=self._previous().loc.end)
         if count is not None:
             count_value = int(count.text)
@@ -485,7 +485,7 @@ class _Parser:
                         type="atleast",
                         count=count_value,
                         args=arguments,
-                        short_circuit=short_circuit,
+                        ask_all=ask_all,
                         loc=location,
                     )
                 )
@@ -499,7 +499,7 @@ class _Parser:
                         type="atmost",
                         count=count_value,
                         args=arguments,
-                        short_circuit=short_circuit,
+                        ask_all=ask_all,
                         loc=location,
                     )
                 )
@@ -508,7 +508,7 @@ class _Parser:
                     type="exactly",
                     count=count_value,
                     args=arguments,
-                    short_circuit=short_circuit,
+                    ask_all=ask_all,
                     loc=location,
                 )
             )
@@ -516,32 +516,26 @@ class _Parser:
         if identifier.text == "all":
             return Expression(
                 root=AllExpression(
-                    type="all",
-                    args=arguments,
-                    short_circuit=short_circuit,
-                    loc=location,
+                    type="all", args=arguments, ask_all=ask_all, loc=location
                 )
             )
         if identifier.text == "any":
             return Expression(
                 root=AnyExpression(
-                    type="any",
-                    args=arguments,
-                    short_circuit=short_circuit,
-                    loc=location,
+                    type="any", args=arguments, ask_all=ask_all, loc=location
                 )
             )
         return Expression(
             root=NoneExpression(
-                type="none", args=arguments, short_circuit=short_circuit, loc=location
+                type="none", args=arguments, ask_all=ask_all, loc=location
             )
         )
 
-    def short_circuit(self) -> bool | None:
-        if not self._at("IDENT") or self._peek().text != "short_circuit":
+    def _ask_all(self) -> bool | None:
+        if not self._at("IDENT") or self._peek().text != "ask_all":
             return None
         self._advance()
-        self._expect("COLON", "Expected ':' after short_circuit")
+        self._expect("COLON", "Expected ':' after ask_all")
         value = self._identifier("Expected true or false")
         if value.text not in {"true", "false"}:
             raise StructuralError("Expected true or false", value.loc)

@@ -207,8 +207,8 @@ module.exports = grammar({
     // Resolve true and false as constants only after checking declarations.
     reference: $ => $.identifier,
 
-    _short_circuit: $ => seq(
-      'short_circuit', ':', field('short_circuit', $.boolean)
+    _ask_all: $ => seq(
+      'ask_all', ':', field('ask_all', $.boolean)
     ),
 
     all_expression: $ => seq(
@@ -216,7 +216,7 @@ module.exports = grammar({
       '(',
       $.argument_list,
       ')',
-      optional($._short_circuit)
+      optional($._ask_all)
     ),
 
     any_expression: $ => seq(
@@ -224,7 +224,7 @@ module.exports = grammar({
       '(',
       $.argument_list,
       ')',
-      optional($._short_circuit)
+      optional($._ask_all)
     ),
 
     none_expression: $ => seq(
@@ -232,7 +232,7 @@ module.exports = grammar({
       '(',
       $.argument_list,
       ')',
-      optional($._short_circuit)
+      optional($._ask_all)
     ),
 
     atleast_expression: $ => seq(
@@ -242,7 +242,7 @@ module.exports = grammar({
       ',',
       $.argument_list,
       ')',
-      optional($._short_circuit)
+      optional($._ask_all)
     ),
 
     atmost_expression: $ => seq(
@@ -252,7 +252,7 @@ module.exports = grammar({
       ',',
       $.argument_list,
       ')',
-      optional($._short_circuit)
+      optional($._ask_all)
     ),
 
     exactly_expression: $ => seq(
@@ -262,7 +262,7 @@ module.exports = grammar({
       ',',
       $.argument_list,
       ')',
-      optional($._short_circuit)
+      optional($._ask_all)
     ),
 
     not_expression: $ => seq(

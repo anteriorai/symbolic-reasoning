@@ -358,7 +358,7 @@ async def test_asolve_rejects_an_unknown_coverage_before_asking() -> None:
 @pytest.mark.parametrize("coverage", list(Coverage))
 def test_overrides_control_only_their_own_aggregator(coverage: Coverage) -> None:
     graph = compile_srg_file(
-        Path(__file__).parent / "fixtures" / "aggregator-short-circuit.srg"
+        Path(__file__).parent / "fixtures" / "aggregator-ask-all.srg"
     )
     execution = SRGExecution(srg=SRG.model_validate_json(graph.model_dump_json()))
     while request := next_request(execution, coverage):
@@ -373,11 +373,11 @@ def test_overrides_control_only_their_own_aggregator(coverage: Coverage) -> None
     )
 
 
-def test_explicit_reachable_collects_after_the_decision() -> None:
+def test_ask_all_collects_after_the_decision() -> None:
     graph = compile_srg_string("""
 predicate paid: "Paid?"
 predicate stocked: "In stock?"
-define ready: all(paid, stocked) short_circuit: false
+define ready: all(paid, stocked) ask_all: true
 outcome hold: "Hold"
 path p: ready !=> hold
 """)
@@ -393,40 +393,40 @@ path p: ready !=> hold
     ) == (True, ["hold"], ["stocked"])
 
 
-@pytest.mark.parametrize(
-    "expression",
-    [
-        "all(all(paid, stocked) short_circuit: false, packed)",
-        "all(if(all(paid, stocked) short_circuit: false, packed, false), true)",
-    ],
-)
-def test_minimal_parent_finishes_a_reached_reachable_child(expression: str) -> None:
-    graph = compile_srg_string(f"""
-predicate paid: "Paid?"
-predicate stocked: "Stocked?"
-predicate packed: "Packed?"
-outcome hold: "Hold"
-path p: {expression} !=> hold
-""")
-    execution = SRGExecution(
-        srg=graph, answers={"paid": Answer(is_met=False, reasoning="Given")}
-    )
-    request = next_request(execution)
-    assert request is not None
-    assert [q.predicate.id for q in request.predicate_requests] == ["stocked"]
-
-
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("expression", "asked"),
+    ("expression", "coverage", "asked"),
     [
-        ("all(all(paid, stocked), packed) short_circuit: false", ["paid", "packed"]),
-        ("all(false, all(paid, stocked) short_circuit: false)", []),
-        ("if(false, all(paid, stocked) short_circuit: false, packed)", ["packed"]),
+        (
+            "all(all(paid, stocked), packed) ask_all: true",
+            Coverage.MINIMAL,
+            ["paid", "packed"],
+        ),
+        (
+            "all(all(paid, stocked), packed) ask_all: false",
+            Coverage.REACHABLE,
+            ["paid", "stocked"],
+        ),
+        (
+            "all(all(paid, stocked) ask_all: true, packed)",
+            Coverage.MINIMAL,
+            ["paid", "stocked"],
+        ),
+        (
+            "all(if(all(paid, stocked) ask_all: true, packed, false), true)",
+            Coverage.MINIMAL,
+            ["paid", "stocked"],
+        ),
+        ("all(false, all(paid, stocked) ask_all: true)", Coverage.MINIMAL, []),
+        (
+            "if(false, all(paid, stocked) ask_all: true, packed)",
+            Coverage.REACHABLE,
+            ["packed"],
+        ),
     ],
 )
-async def test_overrides_are_local_to_reached_expressions(
-    expression: str, asked: list[str]
+async def test_ask_all_is_local_to_reached_expressions(
+    expression: str, coverage: Coverage, asked: list[str]
 ) -> None:
     graph = compile_srg_string(f"""
 predicate paid: "Paid?"
@@ -435,26 +435,26 @@ predicate packed: "Packed?"
 outcome hold: "Hold"
 path p: {expression} !=> hold
 """)
-    assert await drive(graph, False, Coverage.MINIMAL) == [[key] for key in asked]
+    assert await drive(graph, False, coverage) == [[key] for key in asked]
 
 
 @pytest.mark.asyncio
-async def test_different_coverage_keeps_both_path_prefixes() -> None:
+async def test_different_ask_all_settings_keep_both_path_prefixes() -> None:
     graph = compile_srg_string("""
 predicate paid: "Paid?"
 predicate stocked: "Stocked?"
 outcome hold: "Hold"
-path quick: all(paid, stocked) short_circuit: true !=> hold
-path full: all(paid, stocked) short_circuit: false !=> hold
+path quick: all(paid, stocked) ask_all: false !=> hold
+path full: all(paid, stocked) ask_all: true !=> hold
 """)
     restored = SRG.model_validate_json(graph.model_dump_json())
     assert await drive(restored, False, Coverage.MINIMAL) == [["paid"], ["stocked"]]
 
 
-def test_conditional_cannot_set_short_circuit_in_graph_json() -> None:
+def test_conditional_cannot_set_ask_all_in_graph_json() -> None:
     graph = compile_srg_string('outcome o: "O" path p: if(true, true, false) => o')
     data = graph.model_dump()
     (choice,) = data["aggregators"].values()
-    choice["short_circuit"] = False
-    with pytest.raises(ValueError, match="cannot set short_circuit"):
+    choice["ask_all"] = False
+    with pytest.raises(ValueError, match="cannot set ask_all"):
         SRG.model_validate(data)

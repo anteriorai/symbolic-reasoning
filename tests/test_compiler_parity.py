@@ -498,11 +498,11 @@ def test_location_units(newline: str) -> None:
         "if(p, p,)",
         "if(p, , false)",
         "if(p, 1, true)",
-        "if(p, true, false) short_circuit: true",
-        "not(p) short_circuit: false",
-        "p short_circuit: false",
-        "all(p) short_circuit: maybe",
-        "any(p) short_circuit: true short_circuit: false",
+        "if(p, true, false) ask_all: false",
+        "not(p) ask_all: true",
+        "p ask_all: true",
+        "all(p) ask_all: maybe",
+        "any(p) ask_all: false ask_all: true",
         "atleast(1٢, p)",
     ],
 )
@@ -838,30 +838,29 @@ def test_boolean_expressions(source: str) -> None:
 @pytest.mark.parametrize(
     "source",
     [
-        (ROOT / "tests/fixtures/aggregator-short-circuit.srg").read_text(),
-        'outcome o: "O" path p: if(any(true, false) short_circuit: true, true, false) => o',
-        'predicate short_circuit: "Q" outcome o: "O" '
-        "path p: all(short_circuit) short_circuit: false => o",
-        'outcome o: "O" path p: none(atleast(1, true) short_circuit: true, '
-        "atmost(1, false) short_circuit: false, exactly(0, false) short_circuit: true) "
-        "short_circuit: false => o",
+        (ROOT / "tests/fixtures/aggregator-ask-all.srg").read_text(),
+        'outcome o: "O" path p: if(any(true, false) ask_all: false, true, false) => o',
+        'predicate ask_all: "Q" outcome o: "O" path p: all(ask_all) ask_all: true => o',
+        'outcome o: "O" path p: none(atleast(1, true) ask_all: false, '
+        "atmost(1, false) ask_all: true, exactly(0, false) ask_all: false) "
+        "ask_all: true => o",
     ],
     ids=["named", "nested", "identifiers", "counts"],
 )
-def test_aggregator_short_circuit(source: str) -> None:
+def test_aggregator_ask_all(source: str) -> None:
     _assert_compilation_parity(source)
     ast = parse_srg(source).model_dump(mode="json", exclude_none=True)
     assert _typescript(source, ast=True) == {"ok": True, "value": ast}
 
 
 @pytest.mark.parametrize(
-    ("expression", "short_circuit"),
+    ("expression", "ask_all"),
     [("all(true)", "always"), ("if(true, true, false)", False)],
 )
-def test_invalid_short_circuit_in_ast(expression: str, short_circuit: str | bool) -> None:
+def test_invalid_ask_all_in_ast(expression: str, ask_all: str | bool) -> None:
     source = f'outcome o: "O" path p: {expression} => o'
     ast = parse_srg(source).model_dump(mode="json", exclude_none=True)
-    ast["definitions"][1]["steps"][0]["short_circuit"] = short_circuit
+    ast["definitions"][1]["steps"][0]["ask_all"] = ask_all
     with pytest.raises(ValueError):
         compile_srg_ast(SourceFile.model_validate(ast))
     assert _typescript("", compile_ast=ast)["ok"] is False
