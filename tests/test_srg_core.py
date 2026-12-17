@@ -516,6 +516,16 @@ class TestAggregatorEvaluation:
 
         assert evaluate_symbol(execution, agg_id) is None
 
+    def test_deeply_nested_aggregators(self) -> None:
+        builder = SRGBuilder()
+        item = builder.add_predicate("Ready?")
+        answers = {item: Answer(is_met=True, reasoning="Ready")}
+        for _ in range(400):
+            item = builder.add_aggregator(AllStrategy(), True, [item])
+
+        execution = SRGExecution(srg=builder.build(), answers=answers)
+        assert evaluate_symbol(execution, item) is True
+
     def test_nested_aggregators(
         self,
         aggregator_strategies: dict[

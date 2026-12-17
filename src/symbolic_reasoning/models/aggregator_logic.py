@@ -1,5 +1,4 @@
-from collections.abc import Callable, Iterator, Sequence
-from dataclasses import dataclass
+from collections.abc import Callable, Iterator
 
 from symbolic_reasoning.gen.py.srg import (
     Aggregator,
@@ -11,65 +10,28 @@ from symbolic_reasoning.gen.py.srg import (
     Strategy,
 )
 
-
-def if_branch[T](condition: bool | None, arguments: Sequence[T]) -> T | None:
-    """Return only the selected branch, leaving an unknown condition undecided."""
-    if condition is None:
-        return None
-    return arguments[1] if condition else arguments[2]
-
-
 type Evaluate = Callable[[str], bool | None]
 
 
-@dataclass(frozen=True, slots=True)
-class AggregatorFunction:
-    """A counting aggregator: every argument, combined by its strategy."""
-
-    aggregator: Aggregator
-
-    def arguments(self, evaluate: Evaluate) -> Iterator[str]:
-        yield from self.aggregator.argument_ids
-
-    def verdict(self, evaluate: Evaluate) -> bool | None:
-        values = [evaluate(argument) for argument in self.aggregator.argument_ids]
-        if not self.aggregator.truth_value:
-            values = [None if value is None else not value for value in values]
-        return evaluate_strategy(self.aggregator.strategy, values)
+def _branch_index(condition: bool | None) -> int | None:
+    if condition is None:
+        return None
+    return 1 if condition else 2
 
 
-@dataclass(frozen=True, slots=True)
-class IfFunction:
-    """An if: its condition, then only the branch the condition selects."""
+def live_arguments(
+    aggregator: Aggregator, evaluate: Evaluate
+) -> Iterator[tuple[int, str]]:
+    """Yield each active argument with its original position in the strategy."""
+    arguments = aggregator.argument_ids
+    if not isinstance(aggregator.strategy.root, IfStrategy):
+        yield from enumerate(arguments)
+        return
 
-    aggregator: Aggregator
-
-    def arguments(self, evaluate: Evaluate) -> Iterator[str]:
-        yield self.aggregator.argument_ids[0]
-        if branch := self.branch(evaluate):
-            yield branch
-
-    def verdict(self, evaluate: Evaluate) -> bool | None:
-        branch = self.branch(evaluate)
-        return evaluate(branch) if branch else None
-
-    def branch(self, evaluate: Evaluate) -> str | None:
-        arguments = self.aggregator.argument_ids
-        return if_branch(evaluate(arguments[0]), arguments)
-
-
-Function = AggregatorFunction | IfFunction
-"""An aggregator as the solver sees it: which arguments to follow, and its verdict.
-
-``arguments`` is lazy, so a later argument is chosen only once the solver has
-finished with the earlier ones.
-"""
-
-
-def as_function(aggregator: Aggregator) -> Function:
-    if isinstance(aggregator.strategy.root, IfStrategy):
-        return IfFunction(aggregator)
-    return AggregatorFunction(aggregator)
+    yield 0, arguments[0]
+    branch = _branch_index(evaluate(arguments[0]))
+    if branch is not None:
+        yield branch, arguments[branch]
 
 
 def evaluate_strategy(
@@ -100,7 +62,8 @@ def evaluate_strategy(
             raise ValueError(
                 f"IfStrategy expects 3 evaluations, got {len(evaluations)}"
             )
-        return if_branch(evaluations[0], evaluations)
+        branch = _branch_index(evaluations[0])
+        return evaluations[branch] if branch is not None else None
 
     true_count = evaluations.count(True)
     none_count = evaluations.count(None)

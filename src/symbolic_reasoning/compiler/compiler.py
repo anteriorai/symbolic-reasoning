@@ -47,7 +47,7 @@ _MAX_COUNT = 2**53 - 1
 
 
 def _check_aggregator(expression: Expression) -> None:
-    """Reject what only a hand-built AST can hold; the parser never produces it."""
+    """Check arguments that callers can edit after parsing without revalidation."""
     node = expression.root
     if isinstance(node, ReferenceExpression):
         return
@@ -56,10 +56,8 @@ def _check_aggregator(expression: Expression) -> None:
             raise CompilerError("'not' needs an expression", node.loc)
         return
     if isinstance(node, IfExpression):
-        if not all(
-            isinstance(argument, Expression)
-            for argument in (node.condition, node.then_branch, node.else_branch)
-        ):
+        arguments = node.condition, node.then_branch, node.else_branch
+        if not all(isinstance(arg, Expression) for arg in arguments):
             raise CompilerError("Expected an expression node in if", node.loc)
         return
     if not node.args:
