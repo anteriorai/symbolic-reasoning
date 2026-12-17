@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-import json
 import subprocess
 import sys
 from pathlib import Path
@@ -34,12 +33,6 @@ def generate_pydantic_models(
     if not init_file.exists():
         init_file.write_text('"""Generated Pydantic models from JSON Schema."""\n')
 
-    short_circuit_models = {
-        name: "symbolic_reasoning.gen.base.OptionalShortCircuitModel"
-        for name, definition in json.loads(schema_path.read_text())["definitions"].items()
-        if "short_circuit" in definition.get("properties", {})
-    }
-
     # Run datamodel-codegen
     try:
         result = subprocess.run(
@@ -62,8 +55,6 @@ def generate_pydantic_models(
                 "--use-default-kwarg",
                 "--use-union-operator",
                 "--field-constraints",
-                "--base-class-map",
-                json.dumps(short_circuit_models),
                 "--snake-case-field",
                 *(
                     ["--enable-faux-immutability", "--use-generic-container-types"]

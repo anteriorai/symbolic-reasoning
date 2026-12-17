@@ -14,7 +14,6 @@ from collections.abc import Mapping, Sequence
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, RootModel
-from symbolic_reasoning.gen.base import OptionalShortCircuitModel
 
 
 class Root(BaseModel):
@@ -284,7 +283,7 @@ class Citation(BaseModel):
     )
 
 
-class Aggregator(OptionalShortCircuitModel):
+class Aggregator(BaseModel):
     """
     An aggregator combines multiple predicates or other aggregators using a logical strategy
     """

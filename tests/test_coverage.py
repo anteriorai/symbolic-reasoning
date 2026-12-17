@@ -393,12 +393,6 @@ path p: ready !=> hold
     ) == (True, ["hold"], ["stocked"])
 
 
-def test_unset_short_circuit_preserves_existing_json() -> None:
-    source = 'predicate paid: "Paid?" outcome o: "Ready" path p: all(paid) => o'
-    graph = compile_srg_string(source)
-    assert "short_circuit" not in graph.model_dump_json()
-
-
 @pytest.mark.parametrize(
     "expression",
     [

@@ -13,7 +13,6 @@ from __future__ import annotations
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, RootModel
-from symbolic_reasoning.gen.base import OptionalShortCircuitModel
 
 
 class Position(BaseModel):
@@ -203,7 +202,7 @@ class SourceFile(BaseModel):
     )
 
 
-class AllExpression(OptionalShortCircuitModel):
+class AllExpression(BaseModel):
     """
     all(arg1, arg2, ...) expression
     """
@@ -217,7 +216,7 @@ class AllExpression(OptionalShortCircuitModel):
     loc: Location
 
 
-class AnyExpression(OptionalShortCircuitModel):
+class AnyExpression(BaseModel):
     """
     any(arg1, arg2, ...) expression
     """
@@ -231,7 +230,7 @@ class AnyExpression(OptionalShortCircuitModel):
     loc: Location
 
 
-class NoneExpression(OptionalShortCircuitModel):
+class NoneExpression(BaseModel):
     """
     none(arg1, arg2, ...) expression
     """
@@ -245,7 +244,7 @@ class NoneExpression(OptionalShortCircuitModel):
     loc: Location
 
 
-class AtLeastExpression(OptionalShortCircuitModel):
+class AtLeastExpression(BaseModel):
     """
     atleast(count, arg1, arg2, ...) expression
     """
@@ -262,7 +261,7 @@ class AtLeastExpression(OptionalShortCircuitModel):
     loc: Location
 
 
-class AtMostExpression(OptionalShortCircuitModel):
+class AtMostExpression(BaseModel):
     """
     atmost(count, arg1, arg2, ...) expression
     """
@@ -279,7 +278,7 @@ class AtMostExpression(OptionalShortCircuitModel):
     loc: Location
 
 
-class ExactlyExpression(OptionalShortCircuitModel):
+class ExactlyExpression(BaseModel):
     """
     exactly(count, arg1, arg2, ...) expression
     """
