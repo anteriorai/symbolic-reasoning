@@ -211,6 +211,7 @@ class AllExpression(BaseModel):
         extra='forbid',
     )
     type: Literal['all']
+    ask_all: bool | None = None
     args: list[Expression]
     loc: Location
 
@@ -224,6 +225,7 @@ class AnyExpression(BaseModel):
         extra='forbid',
     )
     type: Literal['any']
+    ask_all: bool | None = None
     args: list[Expression]
     loc: Location
 
@@ -237,6 +239,7 @@ class NoneExpression(BaseModel):
         extra='forbid',
     )
     type: Literal['none']
+    ask_all: bool | None = None
     args: list[Expression]
     loc: Location
 
@@ -253,6 +256,7 @@ class AtLeastExpression(BaseModel):
     count: int = Field(
         ..., description='Minimum number of arguments that must be true', ge=1
     )
+    ask_all: bool | None = None
     args: list[Expression]
     loc: Location
 
@@ -269,6 +273,7 @@ class AtMostExpression(BaseModel):
     count: int = Field(
         ..., description='Maximum number of arguments that can be true', ge=0
     )
+    ask_all: bool | None = None
     args: list[Expression]
     loc: Location
 
@@ -285,6 +290,7 @@ class ExactlyExpression(BaseModel):
     count: int = Field(
         ..., description='Exact number of arguments that must be true', ge=0
     )
+    ask_all: bool | None = None
     args: list[Expression]
     loc: Location
 

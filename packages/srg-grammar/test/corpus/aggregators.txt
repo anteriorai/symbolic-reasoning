@@ -252,3 +252,23 @@ define basic: all(is_adult, has_insurance)
           key: (identifier)
           value: (property_value
             (number)))))))
+
+==================
+Ask every argument of an aggregator
+==================
+
+define ready: all(paid, stocked) ask_all: true
+
+---
+
+(source_file
+  (aggregator_definition
+    id: (identifier)
+    expression: (expression
+      (all_expression
+        (argument_list
+          (expression
+            (reference (identifier)))
+          (expression
+            (reference (identifier))))
+        ask_all: (boolean)))))

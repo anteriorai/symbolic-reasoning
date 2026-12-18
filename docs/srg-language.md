@@ -148,21 +148,37 @@ Arrays and objects are allowed in `metadata` and citations, and trailing commas 
 
 An SRG is evaluated by asking questions until the answers determine an outcome.
 
-### Questions are skipped once an expression is decided
+### When the solver stops asking
 
-Within an expression, the remaining arguments are not asked once its result is known:
+By default, the solver stops asking about an expression as soon as it knows the result.
 
 - `all(...)`: once any condition is false.
 - `any(...)` and `none(...)`: once any condition is true.
 - `atleast(N, ...)`, `atmost(N, ...)` and `exactly(N, ...)`: once the count is determined.
 
-This avoids unnecessary, expensive or sensitive questions, but you cannot assume every question in an expression will be asked. To answer every requirement, for example to list all the reasons behind a denial, solve with `Coverage.REACHABLE`, which answers every predicate on the branches the graph reaches. It still skips the unselected branch of each `if`.
+To collect every unmet requirement by default, solve with `Coverage.REACHABLE`. It asks every predicate on the branches the graph reaches unless an expression opts out. It still skips the unselected branch of each `if`.
 
-Short-circuiting is per expression. A predicate that appears in two branches can still be asked for one branch after the other has decided an outcome.
+A predicate that appears in two branches can still be asked for one branch after the other has decided an outcome.
+
+### Choosing which arguments to ask
+
+Write `ask_all` after the closing parenthesis of `all`, `any`, `none`, `atleast`, `atmost` or `exactly`. Use `true` to ask about every argument and `false` to stop when the result is known.
+
+```srg
+define packaging_required: any(fragile, oversized) ask_all: false
+define order_requirements: all(paid, stocked) ask_all: true
+path check: packaging_required => order_requirements !=> hold
+```
+
+For a fragile item, the solver skips `oversized`. It then asks about both payment and stock, even if the order is unpaid. The order is already on hold once payment fails.
+
+Each expression without `ask_all` uses the coverage passed to the solver. This applies even inside an expression with its own setting. For example, in `all(all(paid, stocked), packed) ask_all: true`, an unpaid order skips `stocked` under `minimal` and includes it under `reachable`. Both modes ask about `packed`.
+
+A parent can skip an entire child it does not need, even if the child sets `ask_all: true`. An `if` always skips its unselected branch.
 
 ### Order determines which questions are asked
 
-Given `all(A, B, C)`, A is asked first. If A is false, B and C are never asked. Put the most decisive questions first, such as a basic eligibility check, so later questions are asked only when they matter.
+With the default coverage, `all(A, B, C)` asks A first and skips B and C if A is false. Put the most decisive questions first so later questions are asked only when they matter.
 
 ## Designing outcomes
 

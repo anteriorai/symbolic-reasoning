@@ -68,14 +68,16 @@ By default (`Coverage.MINIMAL`) a solve stops asking once the outcome is decided
 execution = await sr.asolve(srg, oracle, coverage=sr.Coverage.REACHABLE)
 ```
 
-It answers every predicate on the branches the graph reaches, even when the answer cannot change the outcome. It never enters a branch the graph didn't take, so it cannot add an outcome. Both modes follow only the selected branch of an `if`.
+Unless an expression opts out, `REACHABLE` answers every predicate on the branches the graph reaches, even when the answer cannot change the outcome. Both modes follow only the selected branch of an `if`.
 
 | `all(a, b, c)` | `MINIMAL` | `REACHABLE` |
 |---|---|---|
 | approved | 3 questions | 3 questions |
 | denied at `a` | 1 question | 3 questions |
 
-Coverage is an argument, not part of the execution. When resuming with `next_request()`, pass it on every call; you can also resume a minimal solve with `REACHABLE` to collect more answers.
+An aggregator can [override coverage with `ask_all`](srg-language.md#choosing-which-arguments-to-ask). Each nested aggregator without a setting uses the coverage you pass to the solver. With `ask_all: true`, `next_request()` can still ask for more answers after `is_resolved()` becomes true.
+
+Pass coverage on every call to `next_request()`. You can resume a minimal solve with `REACHABLE` to collect more answers.
 
 ## Interpret
 
@@ -153,7 +155,7 @@ To drive the questions yourself instead, use `next_request()` and `apply_answers
 | Name | Description |
 |---|---|
 | `asolve(srg_or_execution, oracle, *, coverage)` | Solve with an oracle, from a graph or a partial execution |
-| `next_request(execution, coverage, *, hydrate_context)` | The next `OracleRequest`, or `None` once resolved; `hydrate_context=False` leaves out contextual definitions and answers |
+| `next_request(execution, coverage, *, hydrate_context)` | The next `OracleRequest`, or `None` once all requested answers are collected. `hydrate_context=False` leaves out contextual definitions and answers |
 | `apply_answers(execution, answers)` | A new execution with the answers merged and validated |
 | `SRGExecution` | A graph and the answers so far |
 | `Answer` | An immutable `is_met` and `reasoning` |

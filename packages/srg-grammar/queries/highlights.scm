@@ -6,6 +6,7 @@
   "outcome"
   "define"
   "policy_context"
+  "ask_all"
   "true"
   "false"
 ] @keyword

@@ -72,7 +72,9 @@ A request lists the predicates ready to answer, the `policy_context`, and for ea
 
 ## Coverage
 
-`start_execution` takes a `coverage`, `minimal` by default, which the execution keeps. `minimal` asks only what deciding the outcome requires. `reachable` also finishes the requirements on every reached branch, for a complete record; it can take more rounds, and `outcomes` can arrive while questions remain. Both modes follow only the selected branch of an `if`. See [Coverage](python-guide.md#coverage).
+`start_execution` keeps the chosen `coverage` for the execution. The default, `minimal`, stops when the result is known. `reachable` asks every question on the branches the graph reaches. An aggregator's [`ask_all` setting](srg-language.md#choosing-which-arguments-to-ask) overrides that default for the aggregator alone. Both modes follow only the selected branch of an `if`.
+
+`outcomes` can arrive while questions remain. Keep answering until `request` is `null`. See [Coverage](python-guide.md#coverage).
 
 ## Read the decision
 

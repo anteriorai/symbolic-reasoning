@@ -35,8 +35,8 @@ def next_request(
     Derive the next oracle request purely from ``execution``.
 
     Include every ready predicate across reachable branches, deduplicated by ID.
-    Each node contributes its next needed predicate under the selected coverage;
-    REACHABLE finishes the node's expression before advancing to its children.
+    Each node contributes its next needed predicate under the selected coverage.
+    An explicit ``ask_all`` overrides coverage only for that aggregator.
 
     ``hydrate_context`` lists each contextual predicate's definition and answer
     in the request, for oracles that see nothing else. Callers that already

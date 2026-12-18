@@ -50,7 +50,18 @@
   {
     "type": "all_expression",
     "named": true,
-    "fields": {},
+    "fields": {
+      "ask_all": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "boolean",
+            "named": true
+          }
+        ]
+      }
+    },
     "children": {
       "multiple": false,
       "required": true,
@@ -65,7 +76,18 @@
   {
     "type": "any_expression",
     "named": true,
-    "fields": {},
+    "fields": {
+      "ask_all": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "boolean",
+            "named": true
+          }
+        ]
+      }
+    },
     "children": {
       "multiple": false,
       "required": true,
@@ -96,6 +118,16 @@
     "type": "atleast_expression",
     "named": true,
     "fields": {
+      "ask_all": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "boolean",
+            "named": true
+          }
+        ]
+      },
       "count": {
         "multiple": false,
         "required": true,
@@ -122,6 +154,16 @@
     "type": "atmost_expression",
     "named": true,
     "fields": {
+      "ask_all": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "boolean",
+            "named": true
+          }
+        ]
+      },
       "count": {
         "multiple": false,
         "required": true,
@@ -253,6 +295,16 @@
     "type": "exactly_expression",
     "named": true,
     "fields": {
+      "ask_all": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "boolean",
+            "named": true
+          }
+        ]
+      },
       "count": {
         "multiple": false,
         "required": true,
@@ -402,7 +454,18 @@
   {
     "type": "none_expression",
     "named": true,
-    "fields": {},
+    "fields": {
+      "ask_all": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "boolean",
+            "named": true
+          }
+        ]
+      }
+    },
     "children": {
       "multiple": false,
       "required": true,
@@ -823,6 +886,10 @@
   },
   {
     "type": "any",
+    "named": false
+  },
+  {
+    "type": "ask_all",
     "named": false
   },
   {

@@ -130,6 +130,10 @@ export interface Aggregator {
    */
   strategy: AllStrategy | AtLeastStrategy | AtMostStrategy | ExactlyStrategy | IfStrategy;
   /**
+   * Whether to ask every argument after the result is known. Omit to use the solver's coverage.
+   */
+  ask_all?: boolean;
+  /**
    * IDs of child predicates or aggregators
    *
    * @minItems 1

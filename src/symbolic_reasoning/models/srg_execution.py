@@ -29,7 +29,7 @@ from .srg import ROOT_ID, SRG
 
 
 class Coverage(str, Enum):
-    """How much of the graph a solve answers."""
+    """How much a solve asks of each aggregator without an explicit ``ask_all``."""
 
     MINIMAL = "minimal"
     """Only what deciding the outcome requires, stopping at each short-circuit.
@@ -203,6 +203,12 @@ def evaluate_symbol(execution: SRGExecution, symbol_id: str) -> bool | None:
     return _evaluate_symbol(execution, symbol_id, {})
 
 
+def _aggregate(aggregator: Aggregator, values: list[bool | None]) -> bool | None:
+    if not aggregator.truth_value:
+        values = [None if value is None else not value for value in values]
+    return evaluate_strategy(aggregator.strategy, values)
+
+
 def _evaluate_symbol(
     execution: SRGExecution, symbol_id: str, verdicts: dict[str, bool | None]
 ) -> bool | None:
@@ -230,9 +236,8 @@ def _evaluate_symbol(
         for index, argument in live_arguments(
             symbol, lambda key: _evaluate_symbol(execution, key, verdicts)
         ):
-            value = _evaluate_symbol(execution, argument, verdicts)
-            values[index] = value if value is None or symbol.truth_value else not value
-        verdict = evaluate_strategy(symbol.strategy, values)
+            values[index] = _evaluate_symbol(execution, argument, verdicts)
+        verdict = _aggregate(symbol, values)
     elif isinstance(symbol, Outcome):
         # Terminal: no edge condition matches None, so a walk stops here.
         verdict = None
@@ -246,56 +251,73 @@ def _evaluate_symbol(
 
 
 def _frontier(execution: SRGExecution) -> list[Predicate]:
-    """
-    Every predicate still needed to decide the graph, in the order asked.
-
-    Breadth first, like the solver. Reachability-bounded: a node is only
-    entered along edges whose condition matches its verdict, so predicates
-    behind a branch the graph does not take are never outstanding. Empty as
-    soon as the graph is decided - not when every predicate has an answer,
-    which is what lets short-circuiting stand.
-    """
-    # Deciding the graph never depends on coverage; see is_resolved.
-    return [
-        execution.srg.predicates[p_id]
-        for p_id in _ready_predicates_with_contexts(execution, Coverage.MINIMAL)
-    ]
-
-
-def _ready_predicates_with_contexts(
-    execution: SRGExecution, coverage: Coverage
-) -> dict[str, tuple[str, ...]]:
-    """Map each predicate ready to be answered to the known facts that apply to it.
-
-    At ``MINIMAL`` the keys are the frontier; wider coverages add predicates
-    the outcome does not depend on.
-
-    Discover reachable nodes once, retaining incoming edges at convergence.
-    Propagate context in topological order so longer paths contribute before
-    descendants are processed, then emit the keys in BFS order. This merges
-    facts without enumerating paths.
-    """
-    # Accept the enum or its value; anything else is an error, not REACHABLE.
-    coverage = Coverage(coverage)
-    parents: dict[str, list[str]] = {ROOT_ID: []}
-    pending: dict[str, list[Predicate]] = {}
+    """The first missing predicate on each undecided branch, in traversal order."""
+    srg = execution.srg
     verdicts: dict[str, bool | None] = {}
+    pending: dict[str, Predicate] = {}
+
+    def evaluate(key: str) -> bool | None:
+        return _evaluate_symbol(execution, key, verdicts)
+
+    def record_blocking_question(node_id: str) -> bool | None:
+        key = srg.nodes[node_id].item_id
+        verdict = evaluate(key)
+        if verdict is None and key not in srg.outcomes:
+            while aggregator := srg.aggregators.get(key):
+                key = next(
+                    arg
+                    for _, arg in live_arguments(aggregator, evaluate)
+                    if evaluate(arg) is None
+                )
+            pending[key] = srg.predicates[key]
+        return verdict
+
+    _walk_graph(srg, record_blocking_question)
+    return list(pending.values())
+
+
+def _walk_graph(srg: SRG, visit: Evaluate) -> dict[str, list[str]]:
+    """Visit each reachable node once in breadth first order, retaining all parents.
+
+    The visitor returns the branch to follow or None to stop at this node.
+    """
+    parents: dict[str, list[str]] = {ROOT_ID: []}
     queue = deque([ROOT_ID])
 
     while queue:
         node_id = queue.popleft()
-        needed = _next_needed_predicates(execution, node_id, coverage, verdicts)
-        if needed:
-            pending[node_id] = needed
+        is_met = visit(node_id)
+        if is_met is None:
             continue
-        is_met = _evaluate_symbol(execution, node_id, verdicts)
-        for target_id, condition in _targets(execution.srg, node_id):
+        for target_id, condition in _targets(srg, node_id):
             if condition == is_met:
                 if target_id not in parents:
                     parents[target_id] = []
                     queue.append(target_id)
                 parents[target_id].append(node_id)
+    return parents
 
+
+def _ready_predicates_with_contexts(
+    execution: SRGExecution, coverage: Coverage
+) -> dict[str, tuple[str, ...]]:
+    """Map each ready predicate to the known facts that apply to it.
+
+    Propagate context in topological order so longer paths contribute before
+    descendants are processed, then emit the keys in BFS order.
+    """
+    coverage = Coverage(coverage)
+    pending: dict[str, list[Predicate]] = {}
+    verdicts: dict[str, bool | None] = {}
+
+    def record_next_question(node_id: str) -> bool | None:
+        needed = _next_needed_predicates(execution, node_id, coverage, verdicts)
+        if needed:
+            pending[node_id] = needed
+            return None
+        return _evaluate_symbol(execution, node_id, verdicts)
+
+    parents = _walk_graph(execution.srg, record_next_question)
     contexts: dict[str, dict[str, None]] = {}
     for node_id in TopologicalSorter(parents).static_order():
         context: dict[str, None] = {}
@@ -342,10 +364,9 @@ def _next_needed_predicates(
     """
     The predicate(s) outstanding for an item under this coverage.
 
-    Arguments are walked in order and one predicate is returned at a time, so
-    a solve is equally sequential under any coverage. ``MINIMAL`` stops as soon
-    as the verdict is determined; ``REACHABLE`` continues until the subtree has
-    no unanswered predicate left on the selected branches.
+    Visit arguments in order and return one predicate at a time. Each
+    aggregator chooses whether to keep asking after its verdict is known.
+    Its children make that choice independently using the same coverage.
 
     A node id answers for the item it wraps.
     """
@@ -360,17 +381,27 @@ def _next_needed_predicates(
     if isinstance(item, Node):
         return _next_needed_predicates(execution, item.item_id, coverage, verdicts)
     if isinstance(item, Aggregator):
-        if (
-            coverage == Coverage.MINIMAL
-            and _evaluate_symbol(execution, item_id, verdicts) is not None
-        ):
-            return []
-        for _, argument in live_arguments(
-            item, lambda key: _evaluate_symbol(execution, key, verdicts)
-        ):
-            pending = _next_needed_predicates(execution, argument, coverage, verdicts)
-            if pending:
-                return pending
+        ask_all = item.ask_all
+        if ask_all is None:
+            ask_all = coverage == Coverage.REACHABLE
+        needed: dict[str, list[Predicate]] = {}
+
+        def settled(argument: str) -> bool | None:
+            # A child still gathering answers cannot settle its parent yet.
+            if needed[argument]:
+                return None
+            return _evaluate_symbol(execution, argument, verdicts)
+
+        values: list[bool | None] = [None] * len(item.argument_ids)
+        for index, argument in live_arguments(item, settled):
+            needed[argument] = _next_needed_predicates(
+                execution, argument, coverage, verdicts
+            )
+            if needed[argument] and ask_all:
+                return needed[argument]
+            values[index] = settled(argument)
+        if _aggregate(item, values) is None:
+            return next((pending for pending in needed.values() if pending), [])
     return []
 
 
