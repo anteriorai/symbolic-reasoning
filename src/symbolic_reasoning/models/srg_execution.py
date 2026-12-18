@@ -372,37 +372,44 @@ def _next_needed_predicates(
     """
     # Accept the enum or its value; anything else is an error, not REACHABLE.
     coverage = Coverage(coverage)
-    if verdicts is None:
-        verdicts = {}
-    item = _item(execution.srg, item_id)
+    known = {} if verdicts is None else verdicts
+    questions: dict[str, Predicate | None] = {}
 
-    if isinstance(item, Predicate):
-        return [] if item.id in execution.answers else [item]
-    if isinstance(item, Node):
-        return _next_needed_predicates(execution, item.item_id, coverage, verdicts)
-    if isinstance(item, Aggregator):
-        ask_all = item.ask_all
-        if ask_all is None:
-            ask_all = coverage == Coverage.REACHABLE
-        needed: dict[str, list[Predicate]] = {}
+    def settled(symbol_id: str) -> bool | None:
+        # A child still gathering answers cannot settle its parent yet.
+        if questions[symbol_id]:
+            return None
+        return _evaluate_symbol(execution, symbol_id, known)
 
-        def settled(argument: str) -> bool | None:
-            # A child still gathering answers cannot settle its parent yet.
-            if needed[argument]:
-                return None
-            return _evaluate_symbol(execution, argument, verdicts)
+    def visit(key: str) -> Predicate | None:
+        item = _item(execution.srg, key)
+        if isinstance(item, Predicate):
+            return None if item.id in execution.answers else item
+        if isinstance(item, Node):
+            return visit(item.item_id)
+        if isinstance(item, Aggregator):
+            ask_all = item.ask_all
+            if ask_all is None:
+                ask_all = coverage == Coverage.REACHABLE
+            first = None
+            values: list[bool | None] = [None] * len(item.argument_ids)
+            for index, argument in live_arguments(item, settled):
+                if argument not in questions:
+                    questions[argument] = visit(argument)
+                if pending := questions[argument]:
+                    if ask_all:
+                        return pending
+                    first = first or pending
+                else:
+                    values[index] = _evaluate_symbol(execution, argument, known)
+            verdict = _aggregate(item, values)
+            if verdict is None:
+                return first
+            known[key] = verdict
+        return None
 
-        values: list[bool | None] = [None] * len(item.argument_ids)
-        for index, argument in live_arguments(item, settled):
-            needed[argument] = _next_needed_predicates(
-                execution, argument, coverage, verdicts
-            )
-            if needed[argument] and ask_all:
-                return needed[argument]
-            values[index] = settled(argument)
-        if _aggregate(item, values) is None:
-            return next((pending for pending in needed.values() if pending), [])
-    return []
+    question = visit(item_id)
+    return [question] if question else []
 
 
 def _outcome_paths(
