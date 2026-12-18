@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from symbolic_reasoning import (
+    ExecutionNotResolvedError,
     SRGBuilder,
     apply_answers,
     compile_srg_file,
@@ -29,6 +30,7 @@ from symbolic_reasoning.solvers.requests import OracleRequest
 from symbolic_reasoning.solvers.solver import next_request
 
 from .scenarios import make_complex_srg
+from .utils import asked
 
 pytestmark = pytest.mark.unit
 
@@ -391,6 +393,32 @@ path p: ready !=> hold
         [o.id for o in outcomes(execution)],
         [p.predicate.id for p in request.predicate_requests],
     ) == (True, ["hold"], ["stocked"])
+
+
+@pytest.mark.parametrize("condition", ["ready !=> review", "if(ready, false, review)"])
+def test_resolution_looks_past_extra_questions(condition: str) -> None:
+    graph = compile_srg_string(f"""
+predicate paid: "Paid?"
+predicate stocked: "In stock?"
+predicate review: "Needs review?"
+define ready: all(paid, stocked) ask_all: true
+outcome hold: "Hold"
+path p: {condition} => hold
+""")
+    execution = SRGExecution(
+        srg=graph, answers={"paid": Answer(is_met=False, reasoning="Given")}
+    )
+    assert asked(execution) == ["stocked"]
+    assert not is_resolved(execution)
+    with pytest.raises(ExecutionNotResolvedError, match="review"):
+        outcomes(execution)
+
+    execution = apply_answers(
+        execution, {"review": Answer(is_met=True, reasoning="Given")}
+    )
+    assert asked(execution) == ["stocked"]
+    assert is_resolved(execution)
+    assert [o.id for o in outcomes(execution)] == ["hold"]
 
 
 @pytest.mark.asyncio
