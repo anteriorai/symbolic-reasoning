@@ -170,7 +170,7 @@ define order_requirements: all(paid, stocked) ask_all: true
 path check: packaging_required => order_requirements !=> hold
 ```
 
-For a fragile item, the solver skips `oversized`. It then asks about both payment and stock, even if the order is unpaid. The order is already on hold once payment fails. [Compare the questions under each setting](images/ask-all.png).
+For a fragile item, the solver skips `oversized`. It then asks about both payment and stock, even if the order is unpaid. The order is already on hold once payment fails.
 
 Each expression without `ask_all` uses the coverage passed to the solver. This applies even inside an expression with its own setting. For example, in `all(all(paid, stocked), packed) ask_all: true`, an unpaid order skips `stocked` under `minimal` and includes it under `reachable`. Both modes ask about `packed`.
 
