@@ -15,6 +15,7 @@ from symbolic_reasoning.gen.py.ast import (
     CitationDefinition,
     ExactlyExpression,
     Expression,
+    IfExpression,
     Location,
     NoneExpression,
     NotExpression,
@@ -46,13 +47,18 @@ _MAX_COUNT = 2**53 - 1
 
 
 def _check_aggregator(expression: Expression) -> None:
-    """Reject what only a hand-built AST can hold; the parser never produces it."""
+    """Check arguments that callers can edit after parsing without revalidation."""
     node = expression.root
     if isinstance(node, ReferenceExpression):
         return
     if isinstance(node, NotExpression):
         if node.expr is None:
             raise CompilerError("'not' needs an expression", node.loc)
+        return
+    if isinstance(node, IfExpression):
+        arguments = node.condition, node.then_branch, node.else_branch
+        if not all(isinstance(arg, Expression) for arg in arguments):
+            raise CompilerError("Expected an expression node in if", node.loc)
         return
     if not node.args:
         raise CompilerError("Aggregators require at least one argument", node.loc)
@@ -298,6 +304,13 @@ class _Compiler:
             return (node.type, node.id)
         if isinstance(node, NotExpression):
             return (node.type, _Compiler._expression_key(node.expr))
+        if isinstance(node, IfExpression):
+            return (
+                node.type,
+                _Compiler._expression_key(node.condition),
+                _Compiler._expression_key(node.then_branch),
+                _Compiler._expression_key(node.else_branch),
+            )
         return (
             node.type,
             getattr(node, "count", None),
@@ -387,6 +400,10 @@ class _Compiler:
             arguments = [node.expr]
             strategy: dict[str, Any] = {"type": "AllStrategy"}
             truth_value = False
+        elif isinstance(node, IfExpression):
+            truth_value = True
+            strategy = {"type": "IfStrategy"}
+            arguments = [node.condition, node.then_branch, node.else_branch]
         else:
             arguments = node.args
             truth_value = not isinstance(node, NoneExpression)

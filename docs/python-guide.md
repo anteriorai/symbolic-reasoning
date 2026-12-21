@@ -68,7 +68,7 @@ By default (`Coverage.MINIMAL`) a solve stops asking once the outcome is decided
 execution = await sr.asolve(srg, oracle, coverage=sr.Coverage.REACHABLE)
 ```
 
-It answers every predicate on the branches the graph reaches, even when the answer cannot change the outcome. It never enters a branch the graph didn't take, so it cannot add an outcome.
+It answers every predicate on the branches the graph reaches, even when the answer cannot change the outcome. It never enters a branch the graph didn't take, so it cannot add an outcome. Both modes follow only the selected branch of an `if`.
 
 | `all(a, b, c)` | `MINIMAL` | `REACHABLE` |
 |---|---|---|

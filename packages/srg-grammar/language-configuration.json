@@ -34,7 +34,7 @@
     
     "tokens": {
       "keyword": ["predicate", "outcome", "define", "citation", "path", "policy_context"],
-      "function.builtin": ["all", "any", "none", "not", "atleast", "atmost", "exactly"],
+      "function.builtin": ["all", "any", "none", "not", "atleast", "atmost", "exactly", "if"],
       "constant.language": ["true", "false"],
       "operator": ["=>", ":"],
       "property": [

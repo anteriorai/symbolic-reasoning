@@ -80,6 +80,23 @@ define check: not(is_adult)
           (reference (identifier)))))))
 
 ==================
+An identifier used as the condition and a literal fallback
+==================
+
+define result: if(if, check, false)
+
+---
+
+(source_file
+  (aggregator_definition
+    id: (identifier)
+    expression: (expression
+      (if_expression
+        condition: (expression (reference (identifier)))
+        then_branch: (expression (reference (identifier)))
+        else_branch: (expression (reference (identifier)))))))
+
+==================
 Named aggregator referencing another named aggregator
 ==================
 

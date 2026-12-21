@@ -18,6 +18,7 @@ from symbolic_reasoning.gen.py.ast import (
     Definition,
     ExactlyExpression,
     Expression,
+    IfExpression,
     Location,
     NoneExpression,
     NotExpression,
@@ -430,6 +431,23 @@ class _Parser:
             return Expression(
                 root=ReferenceExpression(
                     type="reference", id=identifier.text, loc=identifier.loc
+                )
+            )
+        if identifier.text == "if":
+            self._advance()
+            condition = self._expression()
+            self._expect("COMMA", "Expected ',' before the true branch")
+            when_true = self._expression()
+            self._expect("COMMA", "Expected ',' before the false branch")
+            when_false = self._expression()
+            end = self._expect("RPAREN", "Expected ')' after the third argument to if")
+            return Expression(
+                root=IfExpression(
+                    type="if",
+                    condition=condition,
+                    then_branch=when_true,
+                    else_branch=when_false,
+                    loc=Location(start=identifier.loc.start, end=end.loc.end),
                 )
             )
         if identifier.text not in _OPERATORS:

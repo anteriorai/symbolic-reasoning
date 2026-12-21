@@ -685,6 +685,21 @@ function parseExpression(node: Node): AST.Expression {
       return { type, count, args, loc };
     }
 
+    case 'if_expression': {
+      const condition = actualNode.childForFieldName('condition');
+      const yes = actualNode.childForFieldName('then_branch');
+      const no = actualNode.childForFieldName('else_branch');
+      if (!condition || !yes || !no) {
+        throw new StructuralError('if requires a condition and both branches', loc);
+      }
+      return {
+        type: 'if', loc,
+        condition: parseExpression(condition),
+        then_branch: parseExpression(yes),
+        else_branch: parseExpression(no),
+      };
+    }
+
     // Unary negation: not(expr)
     case 'not_expression': {
       const exprNode = actualNode.childForFieldName('expr');

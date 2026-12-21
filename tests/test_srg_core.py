@@ -516,6 +516,16 @@ class TestAggregatorEvaluation:
 
         assert evaluate_symbol(execution, agg_id) is None
 
+    def test_deeply_nested_aggregators(self) -> None:
+        builder = SRGBuilder()
+        item = builder.add_predicate("Ready?")
+        answers = {item: Answer(is_met=True, reasoning="Ready")}
+        for _ in range(400):
+            item = builder.add_aggregator(AllStrategy(), True, [item])
+
+        execution = SRGExecution(srg=builder.build(), answers=answers)
+        assert evaluate_symbol(execution, item) is True
+
     def test_nested_aggregators(
         self,
         aggregator_strategies: dict[
@@ -646,7 +656,9 @@ class TestPredicateWalk:
         root_agg_id = srg.add_aggregator(AllStrategy(), True, [parent_a, parent_b])
 
         assert parent_a != parent_b
-        assert [p.id for p in _predicates_under(srg.build(), root_agg_id)] == [
+        assert [
+            p.id for p in _predicates_under(srg.build(), root_agg_id, lambda _: None)
+        ] == [
             left_id,
             right_id,
             only_a_id,
@@ -662,7 +674,9 @@ class TestPredicateWalk:
             top_id = srg.add_aggregator(AllStrategy(), True, [top_id, top_id])
 
         assert len(srg.aggregators) == 18
-        assert [p.id for p in _predicates_under(srg.build(), top_id)] == [leaf_id]
+        assert [
+            p.id for p in _predicates_under(srg.build(), top_id, lambda _: None)
+        ] == [leaf_id]
 
 
 class TestAnsweredPredicates:
