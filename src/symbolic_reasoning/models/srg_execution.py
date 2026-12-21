@@ -375,10 +375,7 @@ def _next_needed_predicates(
     known = {} if verdicts is None else verdicts
     questions: dict[str, Predicate | None] = {}
 
-    def settled(symbol_id: str) -> bool | None:
-        # A child still gathering answers cannot settle its parent yet.
-        if questions[symbol_id]:
-            return None
+    def evaluate(symbol_id: str) -> bool | None:
         return _evaluate_symbol(execution, symbol_id, known)
 
     def visit(key: str) -> Predicate | None:
@@ -391,21 +388,21 @@ def _next_needed_predicates(
             ask_all = item.ask_all
             if ask_all is None:
                 ask_all = coverage == Coverage.REACHABLE
-            first = None
-            values: list[bool | None] = [None] * len(item.argument_ids)
-            for index, argument in live_arguments(item, settled):
+            before: list[bool | None] = [None] * len(item.argument_ids)
+            for index, argument in live_arguments(item, evaluate):
                 if argument not in questions:
                     questions[argument] = visit(argument)
-                if pending := questions[argument]:
-                    if ask_all:
-                        return pending
-                    first = first or pending
-                else:
-                    values[index] = _evaluate_symbol(execution, argument, known)
-            verdict = _aggregate(item, values)
-            if verdict is None:
-                return first
-            known[key] = verdict
+                pending = questions[argument]
+                if not pending:
+                    before[index] = evaluate(argument)
+                    continue
+                if ask_all or evaluate(key) is None:
+                    return pending
+                # Decided: only a decided child that earlier arguments leave open keeps asking.
+                reached = (
+                    evaluate(argument) is not None and _aggregate(item, before) is None
+                )
+                return pending if reached else None
         return None
 
     question = visit(item_id)

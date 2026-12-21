@@ -395,6 +395,33 @@ path p: ready !=> hold
     ) == (True, ["hold"], ["stocked"])
 
 
+@pytest.mark.parametrize(
+    ("known", "expected"),
+    [
+        ({}, ["priority"]),
+        ({"paid": False}, []),
+        ({"priority": False}, []),
+        ({"priority": True, "paid": False}, ["stocked"]),
+        ({"priority": True, "paid": False, "verified": False}, ["stocked"]),
+    ],
+)
+def test_decided_parent_asks_only_children_it_reached(
+    known: dict[str, bool], expected: list[str]
+) -> None:
+    graph = compile_srg_string("""
+predicate priority: "Priority order?"
+predicate paid: "Paid?"
+predicate stocked: "In stock?"
+predicate verified: "Verified?"
+define ready: all(paid, stocked) ask_all: true
+define eligible: all(priority, ready, verified) ask_all: false
+outcome hold: "Hold"
+path p: eligible !=> hold
+""")
+    answers = {k: Answer(is_met=v, reasoning="Given") for k, v in known.items()}
+    assert asked(SRGExecution(srg=graph, answers=answers)) == expected
+
+
 @pytest.mark.parametrize("condition", ["ready !=> review", "if(ready, false, review)"])
 def test_resolution_looks_past_extra_questions(condition: str) -> None:
     graph = compile_srg_string(f"""

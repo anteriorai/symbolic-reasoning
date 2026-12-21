@@ -174,7 +174,7 @@ For a fragile item, the solver skips `oversized`. It then asks about both paymen
 
 Each expression without `ask_all` uses the coverage passed to the solver. This applies even inside an expression with its own setting. For example, in `all(all(paid, stocked), packed) ask_all: true`, an unpaid order skips `stocked` under `minimal` and includes it under `reachable`. Both modes ask about `packed`.
 
-A parent can skip an entire child it does not need, even if the child sets `ask_all: true`. An `if` always skips its unselected branch.
+A parent with `ask_all: false` reads its arguments in order. Once its result is known, it stops at the first argument that is still undecided or that follows arguments which already settle the result. Children before that point keep their own `ask_all`. Later children are skipped, even if they set `ask_all: true`. An `if` always skips its unselected branch.
 
 ### Order determines which questions are asked
 
