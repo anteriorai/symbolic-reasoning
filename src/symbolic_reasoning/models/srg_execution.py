@@ -384,24 +384,22 @@ def _next_needed_predicates(
         ask_all = item.ask_all
         if ask_all is None:
             ask_all = coverage == Coverage.REACHABLE
-        needed: dict[str, list[Predicate]] = {}
 
-        def settled(argument: str) -> bool | None:
-            # A child still gathering answers cannot settle its parent yet.
-            if needed[argument]:
-                return None
+        def evaluate(argument: str) -> bool | None:
             return _evaluate_symbol(execution, argument, verdicts)
 
-        values: list[bool | None] = [None] * len(item.argument_ids)
-        for index, argument in live_arguments(item, settled):
-            needed[argument] = _next_needed_predicates(
-                execution, argument, coverage, verdicts
-            )
-            if needed[argument] and ask_all:
-                return needed[argument]
-            values[index] = settled(argument)
-        if _aggregate(item, values) is None:
-            return next((pending for pending in needed.values() if pending), [])
+        for index, argument in live_arguments(item, evaluate):
+            needed = _next_needed_predicates(execution, argument, coverage, verdicts)
+            if not needed:
+                continue
+            if ask_all:
+                return needed
+            # Stop at the first argument that can no longer change the result.
+            values = [
+                None if position == index else evaluate(other)
+                for position, other in enumerate(item.argument_ids)
+            ]
+            return [] if _aggregate(item, values) is not None else needed
     return []
 
 
