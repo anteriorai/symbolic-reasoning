@@ -864,3 +864,20 @@ def test_invalid_ask_all_in_ast(expression: str, ask_all: str | bool) -> None:
     with pytest.raises(ValueError):
         compile_srg_ast(SourceFile.model_validate(ast))
     assert _typescript("", compile_ast=ast)["ok"] is False
+
+
+@pytest.mark.parametrize("field", ["conditions", "ask_all"])
+@pytest.mark.parametrize("value", ["yes", "false", 1, 0])
+def test_compilers_reject_non_boolean_ast_values(field: str, value: str | int) -> None:
+    ast = parse_srg('outcome o: "O" path p: all(true) !=> o').model_dump(
+        mode="json", exclude_none=True
+    )
+    path = ast["definitions"][-1]
+    if field == "conditions":
+        path["conditions"] = [value]
+    else:
+        path["steps"][0]["ask_all"] = value
+
+    with pytest.raises(ValueError, match=field):
+        SourceFile.model_validate(ast)
+    assert _typescript("", compile_ast=ast)["ok"] is False

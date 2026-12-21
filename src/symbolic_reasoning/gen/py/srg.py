@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, RootModel
+from pydantic import BaseModel, ConfigDict, Field, RootModel, StrictBool
 
 
 class Root(BaseModel):
@@ -209,7 +209,7 @@ class Edge(BaseModel):
     )
     source: str = Field(..., description='ID of the source node')
     target: str = Field(..., description='ID of the target node')
-    condition: bool = Field(..., description='Edge condition')
+    condition: StrictBool = Field(..., description='Edge condition')
 
 
 class BoxItem(RootModel[Sequence[float]]):
@@ -304,12 +304,12 @@ class Aggregator(BaseModel):
         ...,
         description='Human-readable name for the aggregator (empty string for unnamed aggregators)',
     )
-    truth_value: bool = Field(
+    truth_value: StrictBool = Field(
         ...,
         description='Whether the aggregator uses positive logic (true) or negation (false)',
     )
     strategy: Strategy = Field(..., description='The aggregation strategy to apply')
-    ask_all: bool | None = Field(
+    ask_all: StrictBool | None = Field(
         default=None,
         description="Whether to ask every argument after the result is known. Omit to use the solver's coverage.",
     )

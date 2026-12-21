@@ -1417,8 +1417,10 @@ path no: all(a, b) !=> y
     const srg = compile(ast);
     const node = Object.values(srg.nodes).find(n => n.item_id === 'p');
     assert.deepEqual(Object.values(srg.edges).filter(e => e.source === node.id).map(e => e.condition).sort(), [false, true]);
-    ast.definitions.at(-1).conditions = [true, false];
-    assert.throws(() => compile(ast), /one boolean per step/);
+    for (const conditions of [[true, false], ['false'], [0], '1', Array(1)]) {
+      ast.definitions.at(-1).conditions = conditions;
+      assert.throws(() => compile(ast), /one boolean per step/);
+    }
   });
 });
 

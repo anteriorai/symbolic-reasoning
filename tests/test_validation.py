@@ -14,6 +14,7 @@ from symbolic_reasoning import (
     SRGBuilder,
     SRGValidationError,
     compile_srg_file,
+    compile_srg_string,
     load_srg,
 )
 from symbolic_reasoning.models import AllStrategy
@@ -38,6 +39,26 @@ def test_shared_policies_validate_without_mutation(name: str) -> None:
     validate_srg(graph)
 
     assert graph.model_dump_json() == before
+
+
+@pytest.mark.parametrize(
+    ("store", "field"),
+    [
+        ("aggregators", "truth_value"),
+        ("aggregators", "ask_all"),
+        ("edges", "condition"),
+    ],
+)
+@pytest.mark.parametrize("value", ["yes", "false", 1, 0])
+def test_load_srg_rejects_non_boolean_values(
+    store: str, field: str, value: str | int
+) -> None:
+    graph = compile_srg_string('outcome o: "O" path p: all(true) => o')
+    payload = graph.model_dump()
+    next(iter(payload[store].values()))[field] = value
+
+    with pytest.raises(SRGValidationError, match=field):
+        load_srg(payload)
 
 
 def test_empty_graph_and_unused_symbols_are_valid() -> None:
