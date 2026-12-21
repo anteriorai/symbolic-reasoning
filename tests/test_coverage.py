@@ -402,6 +402,7 @@ path p: ready !=> hold
         ({"paid": False}, []),
         ({"priority": False}, []),
         ({"priority": True, "paid": False}, ["stocked"]),
+        ({"priority": True, "paid": False, "verified": False}, ["stocked"]),
     ],
 )
 def test_decided_parent_asks_only_children_it_reached(
@@ -411,8 +412,9 @@ def test_decided_parent_asks_only_children_it_reached(
 predicate priority: "Priority order?"
 predicate paid: "Paid?"
 predicate stocked: "In stock?"
+predicate verified: "Verified?"
 define ready: all(paid, stocked) ask_all: true
-define eligible: all(priority, ready) ask_all: false
+define eligible: all(priority, ready, verified) ask_all: false
 outcome hold: "Hold"
 path p: eligible !=> hold
 """)
