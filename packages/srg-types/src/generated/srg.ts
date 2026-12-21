@@ -130,7 +130,7 @@ export interface Aggregator {
    */
   strategy: AllStrategy | AtLeastStrategy | AtMostStrategy | ExactlyStrategy | IfStrategy;
   /**
-   * Whether to ask every argument after the result is known. Omit to use the solver's coverage.
+   * Whether to ask every argument after the result is known.
    */
   ask_all?: boolean;
   /**

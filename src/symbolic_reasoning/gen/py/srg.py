@@ -311,7 +311,7 @@ class Aggregator(BaseModel):
     strategy: Strategy = Field(..., description='The aggregation strategy to apply')
     ask_all: bool | None = Field(
         default=None,
-        description="Whether to ask every argument after the result is known. Omit to use the solver's coverage.",
+        description='Whether to ask every argument after the result is known.',
     )
     argument_ids: Sequence[str] = Field(
         ..., description='IDs of child predicates or aggregators', min_length=1
