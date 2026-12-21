@@ -388,18 +388,19 @@ def _next_needed_predicates(
         def evaluate(argument: str) -> bool | None:
             return _evaluate_symbol(execution, argument, verdicts)
 
+        before: list[bool | None] = [None] * len(item.argument_ids)
         for index, argument in live_arguments(item, evaluate):
             needed = _next_needed_predicates(execution, argument, coverage, verdicts)
             if not needed:
+                before[index] = evaluate(argument)
                 continue
-            if ask_all:
+            if ask_all or evaluate(item.id) is None:
                 return needed
-            # Stop at the first argument that can no longer change the result.
-            values = [
-                None if position == index else evaluate(other)
-                for position, other in enumerate(item.argument_ids)
-            ]
-            return [] if _aggregate(item, values) is not None else needed
+            # Decided: only a decided child that earlier arguments leave open keeps asking.
+            reached = (
+                evaluate(argument) is not None and _aggregate(item, before) is None
+            )
+            return needed if reached else []
     return []
 
 
