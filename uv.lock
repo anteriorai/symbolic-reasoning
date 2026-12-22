@@ -1261,7 +1261,7 @@ wheels = [
 
 [[package]]
 name = "symbolic-reasoning"
-version = "0.7.0"
+version = "0.8.0"
 source = { editable = "." }
 dependencies = [
     { name = "pydantic", version = "2.13.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.15'" },

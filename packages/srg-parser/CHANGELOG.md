@@ -1,5 +1,19 @@
 # @anteriorai/srg-parser
 
+## 0.8.0
+
+### Minor Changes
+
+- f4343ac: Add `if(condition, then, else)` to SRG expressions. Both coverage modes decide the condition first and ask only about the selected branch.
+
+  Python graph equality and hashing now preserve argument order for every aggregator because order affects which questions the solver asks.
+
+### Patch Changes
+
+- Updated dependencies [ed58773]
+- Updated dependencies [f4343ac]
+  - @anteriorai/srg-grammar@0.8.0
+
 ## 0.7.0
 
 ### Minor Changes
