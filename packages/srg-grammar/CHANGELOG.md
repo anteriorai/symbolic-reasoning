@@ -1,5 +1,14 @@
 # @anteriorai/srg-grammar
 
+## 0.8.0
+
+### Minor Changes
+
+- ed58773: Allow `true` and `false` in SRG expressions while preserving existing references to predicates and defines with those names.
+- f4343ac: Add `if(condition, then, else)` to SRG expressions. Both coverage modes decide the condition first and ask only about the selected branch.
+
+  Python graph equality and hashing now preserve argument order for every aggregator because order affects which questions the solver asks.
+
 ## 0.7.0
 
 ### Minor Changes
