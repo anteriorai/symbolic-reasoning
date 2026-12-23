@@ -377,6 +377,7 @@ def _next_needed_predicates(
     coverage = Coverage(coverage)
     srg = execution.srg
     cache = {} if verdicts is None else verdicts
+    questions: dict[str, tuple[Predicate, bool] | None] = {}
 
     def evaluate(key: str) -> bool | None:
         return _evaluate_symbol(execution, key, cache)
@@ -394,7 +395,9 @@ def _next_needed_predicates(
                 ask_all = coverage == Coverage.REACHABLE
             before: list[bool | None] = [None] * len(item.argument_ids)
             for index, argument in live_arguments(item, evaluate):
-                if pending := next_question(argument):
+                if argument not in questions:
+                    questions[argument] = next_question(argument)
+                if pending := questions[argument]:
                     question, started = pending
                     if ask_all:
                         first = _predicates_under(srg, item.id, evaluate)[0]
