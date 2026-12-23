@@ -427,6 +427,8 @@ path p: eligible !=> hold
     [
         ("all(ready, priority)", {"priority": False}, []),
         ("all(ready, priority)", {"priority": False, "paid": True}, ["stocked"]),
+        ("all(ready, priority)", {"priority": False, "stocked": True}, []),
+        ("all(priority, ready)", {"priority": True, "stocked": False}, []),
         ("any(ready, priority)", {"priority": True}, []),
         ("any(ready, priority)", {"priority": True, "paid": True}, ["stocked"]),
         (
@@ -439,6 +441,16 @@ path p: eligible !=> hold
             {"priority": False, "paid": True, "stocked": False},
             [],
         ),
+        (
+            "any(ready, all(verified, packed) ask_all: true, priority)",
+            {"priority": True, "stocked": False, "verified": True},
+            [],
+        ),
+        (
+            "all(all(any(paid, stocked), verified, packed) ask_all: true, priority)",
+            {"priority": False, "stocked": True, "verified": True},
+            ["packed"],
+        ),
     ],
 )
 def test_decided_parent_finishes_only_children_that_started(
@@ -449,6 +461,7 @@ predicate priority: "Priority order?"
 predicate paid: "Paid?"
 predicate stocked: "In stock?"
 predicate verified: "Verified?"
+predicate packed: "Packed?"
 define ready: all(paid, stocked) ask_all: true
 outcome hold: "Hold"
 path p: {eligible} ask_all: false !=> hold

@@ -176,7 +176,7 @@ Each expression without `ask_all` uses the coverage passed to the solver. This a
 
 A parent with `ask_all: false` reads its arguments in order and stops as soon as its result is known. It does not enter a child it has not started, but it finishes a child with `ask_all: true` that it has. For example, in `all(all(paid, stocked) ask_all: true, priority) ask_all: false`, a non-priority order with no other answers asks nothing. If `paid` already has an answer, it still asks about `stocked`.
 
-A child has started when the parent reaches it in order and at least one of its questions has an answer, even if another path asked that question. An `if` always skips its unselected branch.
+A child has started when the parent reaches it in order and its first question already has an answer or is no longer needed. That answer can come from another path. An `if` always skips its unselected branch.
 
 ### Order determines which questions are asked
 

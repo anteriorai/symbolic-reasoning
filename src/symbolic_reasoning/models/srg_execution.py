@@ -360,7 +360,6 @@ def _next_needed_predicates(
     item_id: str,
     coverage: Coverage = Coverage.MINIMAL,
     verdicts: dict[str, bool | None] | None = None,
-    parent_decided: bool = False,
 ) -> list[Predicate]:
     """
     The predicate(s) outstanding for an item under this coverage.
@@ -369,53 +368,47 @@ def _next_needed_predicates(
     aggregator chooses whether to keep asking after its verdict is known.
     Its children make that choice independently using the same coverage.
 
-    Under a decided parent, only an aggregator that asks all and already has an
-    answer keeps asking.
+    Under a decided parent, only an aggregator that asks all and is past its
+    first question keeps asking.
 
     A node id answers for the item it wraps.
     """
     # Accept the enum or its value; anything else is an error, not REACHABLE.
     coverage = Coverage(coverage)
-    known = {} if verdicts is None else verdicts
-    questions: dict[tuple[str, bool], Predicate | None] = {}
+    srg = execution.srg
+    cache = {} if verdicts is None else verdicts
+    questions: dict[str, tuple[Predicate, bool] | None] = {}
 
-    def evaluate(symbol_id: str) -> bool | None:
-        return _evaluate_symbol(execution, symbol_id, known)
+    def evaluate(key: str) -> bool | None:
+        return _evaluate_symbol(execution, key, cache)
 
-    def visit(key: str, parent_decided: bool) -> Predicate | None:
-        item = _item(execution.srg, key)
+    def next_question(key: str) -> tuple[Predicate, bool] | None:
+        """The next question and whether it belongs to a started ask_all aggregator."""
+        item = _item(srg, key)
         if isinstance(item, Predicate):
-            return None if parent_decided or item.id in execution.answers else item
+            return None if item.id in execution.answers else (item, False)
         if isinstance(item, Node):
-            return visit(item.item_id, parent_decided)
+            return next_question(item.item_id)
         if isinstance(item, Aggregator):
             ask_all = item.ask_all
             if ask_all is None:
                 ask_all = coverage == Coverage.REACHABLE
-            if (
-                ask_all
-                and parent_decided
-                and not _answered_predicates(execution, key, known)
-            ):
-                return None
-            decided = not ask_all and (parent_decided or evaluate(key) is not None)
-
             before: list[bool | None] = [None] * len(item.argument_ids)
             for index, argument in live_arguments(item, evaluate):
-                child = (argument, decided)
-                if child not in questions:
-                    questions[child] = visit(argument, decided)
-                if question := questions[child]:
-                    return question
+                if argument not in questions:
+                    questions[argument] = next_question(argument)
+                if pending := questions[argument]:
+                    question, started = pending
+                    if ask_all:
+                        first = _predicates_under(srg, item.id, evaluate)[0]
+                        return question, started or question != first
+                    reached = started and _aggregate(item, before) is None
+                    return pending if reached or evaluate(item.id) is None else None
                 before[index] = evaluate(argument)
-                if decided and (
-                    before[index] is None or _aggregate(item, before) is not None
-                ):
-                    return None
         return None
 
-    question = visit(item_id, parent_decided)
-    return [question] if question else []
+    pending = next_question(item_id)
+    return [pending[0]] if pending else []
 
 
 def _outcome_paths(
