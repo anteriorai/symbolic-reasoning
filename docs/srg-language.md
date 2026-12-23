@@ -174,9 +174,15 @@ For a fragile item, the solver skips `oversized`. It then asks about both paymen
 
 Each expression without `ask_all` uses the coverage passed to the solver. This applies even inside an expression with its own setting. For example, in `all(all(paid, stocked), packed) ask_all: true`, an unpaid order skips `stocked` under `minimal` and includes it under `reachable`. Both modes ask about `packed`.
 
-A parent with `ask_all: false` reads its arguments in order and stops as soon as its result is known. It does not enter a child it has not started, but it finishes a child with `ask_all: true` that it has. For example, in `all(all(paid, stocked) ask_all: true, priority) ask_all: false`, a non-priority order with no other answers asks nothing. If `paid` already has an answer, it still asks about `stocked`.
+The solver reads an expression in order, and each aggregator applies its own setting while the solver is inside it:
 
-A child has started when the parent reaches it in order and its first question already has an answer or is no longer needed. That answer can come from another path. An `if` always skips its unselected branch.
+- `ask_all: false` stops as soon as its result follows from the known answers. It does not enter the arguments it has left.
+- `ask_all: true` asks every question, even if an outer expression already has its result.
+- The solver is inside an aggregator once the next question there is no longer its first one.
+
+For example, in `all(priority, all(paid, stocked) ask_all: true) ask_all: false`, a non-priority order asks nothing more, because the solver never enters the inner `all`. A priority order that is unpaid still asks about `stocked`, because the solver is inside it.
+
+The solver works out where it is from the answers alone, so an answer that came from another path or was given upfront counts too. An `if` always skips its unselected branch.
 
 ### Order determines which questions are asked
 
