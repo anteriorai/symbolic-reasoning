@@ -48,6 +48,8 @@ def generate_pydantic_models(
                 "jsonschema",
                 "--output-model-type",
                 "pydantic_v2.BaseModel",
+                "--strict-types",
+                "bool",
                 "--use-schema-description",
                 "--use-title-as-name",
                 "--use-standard-collections",

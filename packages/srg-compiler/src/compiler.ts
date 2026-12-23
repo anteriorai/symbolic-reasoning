@@ -304,7 +304,11 @@ class Compiler {
       }
 
       const conditions = path.conditions ?? path.steps.map(() => true);
-      if (conditions.length !== path.steps.length) {
+      if (
+        !Array.isArray(conditions) ||
+        conditions.length !== path.steps.length ||
+        path.steps.some((_, index) => typeof conditions[index] !== 'boolean')
+      ) {
         throw new CompilerError('Path conditions must contain one boolean per step', path.loc);
       }
       const firstStep = path.steps[0];

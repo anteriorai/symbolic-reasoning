@@ -261,7 +261,11 @@ class _Compiler:
         conditions = path.conditions
         if conditions is None:
             conditions = [True] * len(path.steps)
-        if len(conditions) != len(path.steps):
+        if (
+            not isinstance(conditions, list)
+            or len(conditions) != len(path.steps)
+            or not all(isinstance(condition, bool) for condition in conditions)
+        ):
             raise CompilerError(
                 "Path conditions must contain one boolean per step", path.loc
             )

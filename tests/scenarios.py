@@ -156,6 +156,12 @@ def first_step(ast: SourceFile) -> Expression:
 
 INVALID_ASTS: list[tuple[str, Callable[[SourceFile], None], str, str]] = [
     (
+        "a !=> o",
+        lambda ast: setattr(last_path(ast), "conditions", ["false"]),
+        "Path conditions must contain one boolean per step",
+        "path",
+    ),
+    (
         "a => o",
         lambda ast: last_path(ast).steps.clear(),
         "Path 'p' has no steps",
