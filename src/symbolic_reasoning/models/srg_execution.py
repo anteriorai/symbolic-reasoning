@@ -360,6 +360,7 @@ def _next_needed_predicates(
     item_id: str,
     coverage: Coverage = Coverage.MINIMAL,
     verdicts: dict[str, bool | None] | None = None,
+    parent_decided: bool = False,
 ) -> list[Predicate]:
     """
     The predicate(s) outstanding for an item under this coverage.
@@ -367,6 +368,9 @@ def _next_needed_predicates(
     Visit arguments in order and return one predicate at a time. Each
     aggregator chooses whether to keep asking after its verdict is known.
     Its children make that choice independently using the same coverage.
+
+    Under a decided parent, only an aggregator that asks all and already has an
+    answer keeps asking.
 
     A node id answers for the item it wraps.
     """
@@ -377,7 +381,7 @@ def _next_needed_predicates(
     item = _item(execution.srg, item_id)
 
     if isinstance(item, Predicate):
-        return [] if item.id in execution.answers else [item]
+        return [] if parent_decided or item.id in execution.answers else [item]
     if isinstance(item, Node):
         return _next_needed_predicates(execution, item.item_id, coverage, verdicts)
     if isinstance(item, Aggregator):
@@ -388,19 +392,26 @@ def _next_needed_predicates(
         def evaluate(argument: str) -> bool | None:
             return _evaluate_symbol(execution, argument, verdicts)
 
+        if (
+            ask_all
+            and parent_decided
+            and not _answered_predicates(execution, item.id, verdicts)
+        ):
+            return []
+        decided = not ask_all and (parent_decided or evaluate(item.id) is not None)
+
         before: list[bool | None] = [None] * len(item.argument_ids)
         for index, argument in live_arguments(item, evaluate):
-            needed = _next_needed_predicates(execution, argument, coverage, verdicts)
-            if not needed:
-                before[index] = evaluate(argument)
-                continue
-            if ask_all or evaluate(item.id) is None:
-                return needed
-            # Decided: only a decided child that earlier arguments leave open keeps asking.
-            reached = (
-                evaluate(argument) is not None and _aggregate(item, before) is None
+            needed = _next_needed_predicates(
+                execution, argument, coverage, verdicts, decided
             )
-            return needed if reached else []
+            if needed:
+                return needed
+            before[index] = evaluate(argument)
+            if decided and (
+                before[index] is None or _aggregate(item, before) is not None
+            ):
+                return []
     return []
 
 
