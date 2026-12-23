@@ -33,7 +33,7 @@
     "version": "1.0.0",
     
     "tokens": {
-      "keyword": ["predicate", "outcome", "define", "citation", "path", "policy_context"],
+      "keyword": ["predicate", "outcome", "define", "citation", "path", "policy_context", "ask_all"],
       "function.builtin": ["all", "any", "none", "not", "atleast", "atmost", "exactly", "if"],
       "constant.language": ["true", "false"],
       "operator": ["=>", ":"],

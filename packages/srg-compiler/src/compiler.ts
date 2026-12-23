@@ -5,12 +5,12 @@ import { AGGREGATOR_ID_PATTERN, NODE_ID_PATTERN } from '@anteriorai/srg-types';
 // Keys each AST node type may carry, as in schemas/srg-ast-v1.json (a test keeps them equal).
 export const AST_KEYS: Record<string, readonly string[]> = {
   reference: ['type', 'id', 'loc'],
-  all: ['type', 'args', 'loc'],
-  any: ['type', 'args', 'loc'],
-  none: ['type', 'args', 'loc'],
-  atleast: ['type', 'count', 'args', 'loc'],
-  atmost: ['type', 'count', 'args', 'loc'],
-  exactly: ['type', 'count', 'args', 'loc'],
+  all: ['type', 'args', 'ask_all', 'loc'],
+  any: ['type', 'args', 'ask_all', 'loc'],
+  none: ['type', 'args', 'ask_all', 'loc'],
+  atleast: ['type', 'count', 'args', 'ask_all', 'loc'],
+  atmost: ['type', 'count', 'args', 'ask_all', 'loc'],
+  exactly: ['type', 'count', 'args', 'ask_all', 'loc'],
   not: ['type', 'expr', 'loc'],
   if: ['type', 'condition', 'then_branch', 'else_branch', 'loc'],
   predicate_definition: ['type', 'id', 'question', 'context', 'label', 'doc', 'citation_refs', 'properties', 'loc'],
@@ -79,6 +79,9 @@ function checkShape(node: unknown, expression: boolean, parentLoc: AST.Location,
   }
   const key = unknownKey(node, AST_KEYS[type]);
   if (key !== undefined) throw new CompilerError(`Unknown key '${key}' on ${type}`, loc);
+  if (node.ask_all !== undefined && typeof node.ask_all !== 'boolean') {
+    throw new CompilerError('Expected true or false', loc);
+  }
   checkNested(loc, 'loc', type, loc);
   checkNested(node.outcome_ref, 'outcome_ref', type, loc);
   for (const field of ['citation_refs', 'regions']) {
@@ -330,6 +333,7 @@ class Compiler {
     strategy: SRG.Strategy;
     truthValue: boolean;
     argumentIds: string[];
+    askAll?: boolean;
     name?: string;
     label?: string;
     doc?: string;
@@ -356,6 +360,7 @@ class Compiler {
       truth_value: truthValue,
       strategy: strategy,
       argument_ids: argumentIds as [string, ...string[]],
+      ...(options.askAll !== undefined && { ask_all: options.askAll }),
       ...(label && { label }),
       ...(doc && { doc }),
       ...(citation_ids && citation_ids.length > 0 && { citation_ids }),
@@ -462,6 +467,7 @@ class Compiler {
           strategy,
           truthValue,
           argumentIds,
+          askAll: expr.ask_all,
           name,
           label,
           doc,
@@ -493,6 +499,7 @@ class Compiler {
           strategy,
           truthValue: true, // atleast/atmost/exactly always use positive logic
           argumentIds,
+          askAll: expr.ask_all,
           name,
           label,
           doc,
@@ -546,7 +553,7 @@ class Compiler {
       return [expr.type, this.expressionKey(expr.condition),
         this.expressionKey(expr.then_branch), this.expressionKey(expr.else_branch)];
     }
-    return [expr.type, 'count' in expr ? expr.count : null,
+    return [expr.type, 'count' in expr ? expr.count : null, expr.ask_all,
       expr.args.map(arg => this.expressionKey(arg))];
   }
 

@@ -62,6 +62,8 @@ def _check_aggregator(expression: Expression) -> None:
         return
     if not node.args:
         raise CompilerError("Aggregators require at least one argument", node.loc)
+    if node.ask_all is not None and not isinstance(node.ask_all, bool):
+        raise CompilerError("Expected true or false", node.loc)
     if isinstance(node, AtLeastExpression | AtMostExpression | ExactlyExpression):
         minimum = 1 if isinstance(node, AtLeastExpression) else 0
         count = node.count
@@ -314,6 +316,7 @@ class _Compiler:
         return (
             node.type,
             getattr(node, "count", None),
+            node.ask_all,
             tuple(_Compiler._expression_key(arg) for arg in node.args),
         )
 
@@ -396,6 +399,7 @@ class _Compiler:
             return item_id
 
         _check_aggregator(expression)
+        ask_all = None
         if isinstance(node, NotExpression):
             arguments = [node.expr]
             strategy: dict[str, Any] = {"type": "AllStrategy"}
@@ -406,6 +410,7 @@ class _Compiler:
             arguments = [node.condition, node.then_branch, node.else_branch]
         else:
             arguments = node.args
+            ask_all = node.ask_all
             truth_value = not isinstance(node, NoneExpression)
             if isinstance(node, AllExpression | NoneExpression):
                 strategy = {"type": "AllStrategy"}
@@ -431,6 +436,7 @@ class _Compiler:
             doc,
             citation_ids,
             properties,
+            ask_all=ask_all,
         )
 
     def _create_aggregator(
@@ -444,6 +450,8 @@ class _Compiler:
         doc: str | None,
         citation_ids: list[str] | None,
         properties: dict[str, Any] | None,
+        *,
+        ask_all: bool | None,
     ) -> str:
         if not argument_ids:
             raise CompilerError("Aggregators require at least one argument")
@@ -456,6 +464,8 @@ class _Compiler:
             "strategy": strategy,
             "argument_ids": argument_ids,
         }
+        if ask_all is not None:
+            value["ask_all"] = ask_all
         if label:
             value["label"] = label
         if doc:

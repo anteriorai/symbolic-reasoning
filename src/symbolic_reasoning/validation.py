@@ -105,6 +105,8 @@ def _validate_aggregators(srg: SRG, symbols: set[str]) -> None:
     for aggregator_id, aggregator in srg.aggregators.items():
         strategy = aggregator.strategy.root
         if isinstance(strategy, IfStrategy):
+            if aggregator.ask_all is not None:
+                raise SRGValidationError("An if expression cannot set ask_all")
             if not aggregator.truth_value:
                 raise SRGValidationError(
                     f"Aggregator {aggregator_id!r} with IfStrategy requires truth_value=True"

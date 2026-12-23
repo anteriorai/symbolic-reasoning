@@ -1,12 +1,15 @@
 """Coverage modes: how much of an aggregator a solve answers."""
 
 from collections.abc import Mapping
+from pathlib import Path
 
 import pytest
 
 from symbolic_reasoning import (
+    ExecutionNotResolvedError,
     SRGBuilder,
     apply_answers,
+    compile_srg_file,
     compile_srg_string,
     is_resolved,
     outcomes,
@@ -27,6 +30,7 @@ from symbolic_reasoning.solvers.requests import OracleRequest
 from symbolic_reasoning.solvers.solver import next_request
 
 from .scenarios import make_complex_srg
+from .utils import asked
 
 pytestmark = pytest.mark.unit
 
@@ -351,3 +355,209 @@ async def test_asolve_rejects_an_unknown_coverage_before_asking() -> None:
     with pytest.raises(ValueError, match="Coverage"):
         await asolve(_two_branch_srg(), oracle, coverage="everything")  # ty: ignore[invalid-argument-type]
     assert asked == []
+
+
+@pytest.mark.parametrize("coverage", list(Coverage))
+def test_overrides_control_only_their_own_aggregator(coverage: Coverage) -> None:
+    graph = compile_srg_file(
+        Path(__file__).parent / "fixtures" / "aggregator-ask-all.srg"
+    )
+    execution = SRGExecution(srg=SRG.model_validate_json(graph.model_dump_json()))
+    while request := next_request(execution, coverage):
+        (question,) = request.predicate_requests
+        key = question.predicate.id
+        answer = Answer(is_met=key == "fragile", reasoning="Given")
+        execution = apply_answers(execution, {key: answer})
+    (path,) = reasoning_trace(execution).outcome_paths
+    assert (list(execution.answers), path.outcome_id) == (
+        ["fragile", "paid", "stocked"],
+        "hold",
+    )
+
+
+def test_ask_all_collects_after_the_decision() -> None:
+    graph = compile_srg_string("""
+predicate paid: "Paid?"
+predicate stocked: "In stock?"
+define ready: all(paid, stocked) ask_all: true
+outcome hold: "Hold"
+path p: ready !=> hold
+""")
+    execution = SRGExecution(
+        srg=graph, answers={"paid": Answer(is_met=False, reasoning="Given")}
+    )
+    request = next_request(execution)
+    assert request is not None
+    assert (
+        is_resolved(execution),
+        [o.id for o in outcomes(execution)],
+        [p.predicate.id for p in request.predicate_requests],
+    ) == (True, ["hold"], ["stocked"])
+
+
+@pytest.mark.parametrize(
+    ("known", "expected"),
+    [
+        ({}, ["priority"]),
+        ({"paid": False}, []),
+        ({"priority": False}, []),
+        ({"priority": True, "paid": False}, ["stocked"]),
+        ({"priority": True, "paid": False, "verified": False}, ["stocked"]),
+    ],
+)
+def test_decided_parent_asks_only_children_it_reached(
+    known: dict[str, bool], expected: list[str]
+) -> None:
+    graph = compile_srg_string("""
+predicate priority: "Priority order?"
+predicate paid: "Paid?"
+predicate stocked: "In stock?"
+predicate verified: "Verified?"
+define ready: all(paid, stocked) ask_all: true
+define eligible: all(priority, ready, verified) ask_all: false
+outcome hold: "Hold"
+path p: eligible !=> hold
+""")
+    answers = {k: Answer(is_met=v, reasoning="Given") for k, v in known.items()}
+    assert asked(SRGExecution(srg=graph, answers=answers)) == expected
+
+
+@pytest.mark.parametrize(
+    ("eligible", "known", "expected"),
+    [
+        ("all(ready, priority)", {"priority": False}, []),
+        ("all(ready, priority)", {"priority": False, "paid": True}, ["stocked"]),
+        ("all(ready, priority)", {"priority": False, "stocked": True}, []),
+        ("all(priority, ready)", {"priority": True, "stocked": False}, []),
+        ("any(ready, priority)", {"priority": True}, []),
+        ("any(ready, priority)", {"priority": True, "paid": True}, ["stocked"]),
+        (
+            "all(any(ready, verified), priority)",
+            {"priority": False, "paid": True},
+            ["stocked"],
+        ),
+        (
+            "all(any(ready, verified), priority)",
+            {"priority": False, "paid": True, "stocked": False},
+            [],
+        ),
+        (
+            "any(ready, all(verified, packed) ask_all: true, priority)",
+            {"priority": True, "stocked": False, "verified": True},
+            [],
+        ),
+        (
+            "all(all(any(paid, stocked), verified, packed) ask_all: true, priority)",
+            {"priority": False, "stocked": True, "verified": True},
+            ["packed"],
+        ),
+    ],
+)
+def test_decided_parent_finishes_only_children_that_started(
+    eligible: str, known: dict[str, bool], expected: list[str]
+) -> None:
+    graph = compile_srg_string(f"""
+predicate priority: "Priority order?"
+predicate paid: "Paid?"
+predicate stocked: "In stock?"
+predicate verified: "Verified?"
+predicate packed: "Packed?"
+define ready: all(paid, stocked) ask_all: true
+outcome hold: "Hold"
+path p: {eligible} ask_all: false !=> hold
+""")
+    answers = {k: Answer(is_met=v, reasoning="Given") for k, v in known.items()}
+    assert asked(SRGExecution(srg=graph, answers=answers)) == expected
+
+
+@pytest.mark.parametrize("condition", ["ready !=> review", "if(ready, false, review)"])
+def test_resolution_looks_past_extra_questions(condition: str) -> None:
+    graph = compile_srg_string(f"""
+predicate paid: "Paid?"
+predicate stocked: "In stock?"
+predicate review: "Needs review?"
+define ready: all(paid, stocked) ask_all: true
+outcome hold: "Hold"
+path p: {condition} => hold
+""")
+    execution = SRGExecution(
+        srg=graph, answers={"paid": Answer(is_met=False, reasoning="Given")}
+    )
+    assert asked(execution) == ["stocked"]
+    assert not is_resolved(execution)
+    with pytest.raises(ExecutionNotResolvedError, match="review"):
+        outcomes(execution)
+
+    execution = apply_answers(
+        execution, {"review": Answer(is_met=True, reasoning="Given")}
+    )
+    assert asked(execution) == ["stocked"]
+    assert is_resolved(execution)
+    assert [o.id for o in outcomes(execution)] == ["hold"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("expression", "coverage", "asked"),
+    [
+        (
+            "all(all(paid, stocked), packed) ask_all: true",
+            Coverage.MINIMAL,
+            ["paid", "packed"],
+        ),
+        (
+            "all(all(paid, stocked), packed) ask_all: false",
+            Coverage.REACHABLE,
+            ["paid", "stocked"],
+        ),
+        (
+            "all(all(paid, stocked) ask_all: true, packed)",
+            Coverage.MINIMAL,
+            ["paid", "stocked"],
+        ),
+        (
+            "all(if(all(paid, stocked) ask_all: true, packed, false), true)",
+            Coverage.MINIMAL,
+            ["paid", "stocked"],
+        ),
+        ("all(false, all(paid, stocked) ask_all: true)", Coverage.MINIMAL, []),
+        (
+            "if(false, all(paid, stocked) ask_all: true, packed)",
+            Coverage.REACHABLE,
+            ["packed"],
+        ),
+    ],
+)
+async def test_ask_all_is_local_to_reached_expressions(
+    expression: str, coverage: Coverage, asked: list[str]
+) -> None:
+    graph = compile_srg_string(f"""
+predicate paid: "Paid?"
+predicate stocked: "Stocked?"
+predicate packed: "Packed?"
+outcome hold: "Hold"
+path p: {expression} !=> hold
+""")
+    assert await drive(graph, False, coverage) == [[key] for key in asked]
+
+
+@pytest.mark.asyncio
+async def test_different_ask_all_settings_keep_both_path_prefixes() -> None:
+    graph = compile_srg_string("""
+predicate paid: "Paid?"
+predicate stocked: "Stocked?"
+outcome hold: "Hold"
+path quick: all(paid, stocked) ask_all: false !=> hold
+path full: all(paid, stocked) ask_all: true !=> hold
+""")
+    restored = SRG.model_validate_json(graph.model_dump_json())
+    assert await drive(restored, False, Coverage.MINIMAL) == [["paid"], ["stocked"]]
+
+
+def test_conditional_cannot_set_ask_all_in_graph_json() -> None:
+    graph = compile_srg_string('outcome o: "O" path p: if(true, true, false) => o')
+    data = graph.model_dump()
+    (choice,) = data["aggregators"].values()
+    choice["ask_all"] = False
+    with pytest.raises(ValueError, match="cannot set ask_all"):
+        SRG.model_validate(data)

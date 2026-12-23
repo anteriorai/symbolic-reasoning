@@ -50,9 +50,9 @@ CoverageArgument = Annotated[
     Coverage,
     Field(
         description=(
-            "minimal asks only what deciding the outcome needs, stopping at the first "
-            "failed requirement; reachable also finishes every requirement on the "
-            "branches the case reaches, so the record shows each unmet one. "
+            "minimal stops once the result is known. reachable asks every question "
+            "on the branches the case reaches. An aggregator's ask_all setting "
+            "overrides this default for that aggregator alone. "
             "Both modes follow only the selected branch of an if. "
             "The execution keeps this coverage."
         )

@@ -207,25 +207,32 @@ module.exports = grammar({
     // Resolve true and false as constants only after checking declarations.
     reference: $ => $.identifier,
 
+    _ask_all: $ => seq(
+      'ask_all', ':', field('ask_all', $.boolean)
+    ),
+
     all_expression: $ => seq(
       'all',
       '(',
       $.argument_list,
-      ')'
+      ')',
+      optional($._ask_all)
     ),
 
     any_expression: $ => seq(
       'any',
       '(',
       $.argument_list,
-      ')'
+      ')',
+      optional($._ask_all)
     ),
 
     none_expression: $ => seq(
       'none',
       '(',
       $.argument_list,
-      ')'
+      ')',
+      optional($._ask_all)
     ),
 
     atleast_expression: $ => seq(
@@ -234,7 +241,8 @@ module.exports = grammar({
       field('count', $.integer),
       ',',
       $.argument_list,
-      ')'
+      ')',
+      optional($._ask_all)
     ),
 
     atmost_expression: $ => seq(
@@ -243,7 +251,8 @@ module.exports = grammar({
       field('count', $.integer),
       ',',
       $.argument_list,
-      ')'
+      ')',
+      optional($._ask_all)
     ),
 
     exactly_expression: $ => seq(
@@ -252,7 +261,8 @@ module.exports = grammar({
       field('count', $.integer),
       ',',
       $.argument_list,
-      ')'
+      ')',
+      optional($._ask_all)
     ),
 
     not_expression: $ => seq(
