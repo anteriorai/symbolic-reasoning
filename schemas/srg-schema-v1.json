@@ -193,7 +193,7 @@
         },
         "ask_all": {
           "type": "boolean",
-          "description": "Whether to ask every argument after the result is known. Omit to use the solver's coverage."
+          "description": "Whether to ask every argument after the result is known."
         },
         "argument_ids": {
           "type": "array",
